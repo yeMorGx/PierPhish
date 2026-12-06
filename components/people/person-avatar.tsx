@@ -23,13 +23,23 @@ export function PersonAvatar({
   name,
   size = "md",
 }: PersonAvatarProps) {
+  const dimensions = { sm: 34, md: 42, lg: 56 }[size];
+
   return (
     <span
       className={`person-avatar person-avatar-${size} ${className}`.trim()}
       aria-hidden="true"
     >
       {avatar ? (
-        <img className="size-full object-cover" src={avatar} alt="" />
+        <img
+          className="size-full object-cover"
+          src={avatar}
+          alt=""
+          width={dimensions}
+          height={dimensions}
+          loading="lazy"
+          decoding="async"
+        />
       ) : (
         initials(name)
       )}

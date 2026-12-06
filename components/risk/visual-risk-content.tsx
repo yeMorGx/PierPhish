@@ -29,6 +29,8 @@ type VisualRiskContentProps = {
   summary: RiskSummary;
   updatedAt: string | null;
   visiblePeople: PersonDetails[];
+  filteredCount: number;
+  pagination: React.ReactNode;
 };
 
 const filterItems: Array<[RiskFilter, string]> = [
@@ -118,6 +120,8 @@ export function VisualRiskContent({
   summary,
   updatedAt,
   visiblePeople,
+  filteredCount,
+  pagination,
 }: VisualRiskContentProps) {
   const levels: Array<{
     key: PersonRiskLevel;
@@ -205,7 +209,7 @@ export function VisualRiskContent({
           <div className="visual-risk-card-head">
             <div>
               <span className="visual-dashboard-overline">Pessoas</span>
-              <strong>{visiblePeople.length}</strong>
+              <strong>{filteredCount}</strong>
             </div>
             <span className="visual-risk-card-head-note">
               de {summary.total}
@@ -293,6 +297,7 @@ export function VisualRiskContent({
               </div>
             )}
           </div>
+          {pagination}
         </article>
 
         <aside className="surface-card visual-risk-guide-card">

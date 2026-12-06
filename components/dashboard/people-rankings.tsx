@@ -1,11 +1,13 @@
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useMemo } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import type {
   CampaignParticipants,
   CampaignSummary,
 } from "@/components/dashboard/types";
 
 type CompanyBrand = { id: string; name: string; logoUrl?: string | null };
+const RANKING_SIZE = 5;
 
 type RankedPerson = {
   interactionCompanyIds: string[];
@@ -86,7 +88,7 @@ function buildRankings(
           sortByCount(first.clickedCampaigns, second.clickedCampaigns) ||
           first.name.localeCompare(second.name, "pt-BR"),
       )
-      .slice(0, 5),
+      .slice(0, RANKING_SIZE),
     reporters: values
       .filter((person) => person.reportedCampaigns > 0)
       .sort(
@@ -94,7 +96,7 @@ function buildRankings(
           sortByCount(first.reportedCampaigns, second.reportedCampaigns) ||
           first.name.localeCompare(second.name, "pt-BR"),
       )
-      .slice(0, 5),
+      .slice(0, RANKING_SIZE),
   };
 }
 
@@ -170,9 +172,20 @@ function RankingCard({
       </header>
 
       {loading ? (
-        <p className="people-ranking-state" role="status">
-          Carregando resultados das campanhas…
-        </p>
+        <>
+          <span className="sr-only" role="status">
+            Carregando resultados das campanhas…
+          </span>
+          <ol className="people-ranking-list" aria-hidden="true">
+            {Array.from({ length: RANKING_SIZE }, (_, index) => (
+              <li key={index}>
+                <Skeleton className="size-5 rounded-full motion-reduce:animate-none" />
+                <Skeleton className="h-3 w-2/3 max-w-32 motion-reduce:animate-none" />
+                <Skeleton className="h-3 w-4 motion-reduce:animate-none" />
+              </li>
+            ))}
+          </ol>
+        </>
       ) : !available ? (
         <p className="people-ranking-state">
           Conecte e sincronize campanhas para consultar os dados de pessoas.

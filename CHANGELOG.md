@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Carregamento e paginação da leitura de risco — 2026-12-06
+
+- Os modos padrão e visual renderizam até 25 pessoas por página e filtram toda a lista carregada. A busca usa o valor diferido do React, e os filtros voltam à primeira página. Avatares de pessoas carregam sob demanda com dimensões declaradas, e os rankings da visão geral reservam espaço enquanto os dados chegam.
+- A leitura de risco pede colunas explícitas para campanhas e carrega exclusões em paralelo. Resultados e eventos são lidos em lotes com ordenação estável, até 5.000 por fonte. Ao trocar de workspace, a tela limpa a leitura anterior e ignora respostas antigas.
+- Removida a declaração direta não utilizada de `tailwind-variants`, mantida como dependência transitiva do HeroUI. TypeScript e lockfile congelado validados. Risco em modo demonstração revisado em 390 e 1440 px; paginação com dados reais, métricas de usuários e banco de produção ainda não verificados. O site público retornou HTTP 402.
+
 ### Desempenho da visão geral e dos arquivos estáticos — 2026-12-06
 
 - A visão geral carrega os gráficos do modo visual sob demanda e só carrega o leitor ZIP ao abrir um PowerPoint do Canva. A consolidação de participantes mantém a ordem e os indicadores, com uma busca por identificador em vez de percorrer novamente a lista.

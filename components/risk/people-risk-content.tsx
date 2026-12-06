@@ -1,11 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  createColumnHelper,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import {
@@ -15,6 +10,8 @@ import {
 import { PersonAvatar } from "@/components/people/person-avatar";
 import { Icon } from "@/components/ui/icon";
 import { useTheme } from "@/components/theme/theme-provider";
+import { RiskPagination } from "@/components/risk/risk-pagination";
+import { selectDashboardCampaigns } from "@/lib/campaigns/dashboard-query";
 import { VisualRiskContent } from "@/components/risk/visual-risk-content";
 import { campaignIsTest } from "@/lib/campaigns/metrics";
 import { demoCampaigns } from "@/lib/demo-data";
@@ -71,7 +68,7 @@ type CampaignRow = {
   id: number;
   name: string;
   synced_at: string | null;
-  company_id: string | null;
+  company_id?: string | null;
 };
 
 type CompanyLogo = {
@@ -80,13 +77,31 @@ type CompanyLogo = {
   logoUrl: string | null;
 };
 
-const riskColumn = createColumnHelper<RiskPerson>();
-const riskTableColumns = [
-  riskColumn.accessor("name", { header: "Pessoa" }),
-  riskColumn.accessor("department", { header: "Área" }),
-  riskColumn.accessor("status", { header: "Status" }),
-  riskColumn.accessor("lastActivity", { header: "Última atividade" }),
-];
+const PEOPLE_PAGE_SIZE = 25;
+const RISK_DATA_PAGE_SIZE = 1000;
+const RISK_DATA_LIMIT = 5000;
+
+async function readRiskData<T>(
+  loadPage: (
+    first: number,
+    last: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  isCurrentWorkspace: () => boolean,
+) {
+  const rows: T[] = [];
+  for (let first = 0; first < RISK_DATA_LIMIT; first += RISK_DATA_PAGE_SIZE) {
+    if (!isCurrentWorkspace()) break;
+    const { data, error } = await loadPage(
+      first,
+      Math.min(first + RISK_DATA_PAGE_SIZE, RISK_DATA_LIMIT) - 1,
+    );
+    if (error) throw error;
+    if (!data) break;
+    rows.push(...data);
+    if (data.length < RISK_DATA_PAGE_SIZE) break;
+  }
+  return rows;
+}
 
 const demoRiskPeople: RiskPerson[] = [
   {
@@ -501,6 +516,8 @@ function PeopleRiskPage() {
   const [filter, setFilter] = useState<RiskFilter>("all");
   const [department, setDepartment] = useState("all");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [page, setPage] = useState(0);
   const [selectedPerson, setSelectedPerson] = useState<PersonDetails | null>(
     null,
   );
@@ -508,6 +525,7 @@ function PeopleRiskPage() {
 
   useEffect(() => {
     setSelectedPerson(null);
+    setPage(0);
     setError(null);
     if (!workspaceHasBeephishData) {
       setPeople([]);
@@ -516,7 +534,11 @@ function PeopleRiskPage() {
       setLoading(false);
       return;
     }
-    if (!isSupabaseConfigured) {
+    if (isSupabaseConfigured) {
+      setPeople([]);
+      setCampaignTotal(0);
+      setUpdatedAt(null);
+    } else {
       setPeople(
         withDemoCompany(
           demoRiskPeople.map((person) => ({
@@ -561,79 +583,92 @@ function PeopleRiskPage() {
   }
 
   async function loadData() {
-    if (!supabase || !workspaceHasBeephishData) {
+    const client = supabase;
+    if (!client || !workspaceHasBeephishData) {
       setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
 
-    const [campaignResult, resultResult, eventResult, companyLogos] =
-      await Promise.all([
-        supabase
-          .from("beephish_campaigns")
-          .select("*")
-          .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-          .order("launch_date", { ascending: false }),
-        supabase
-          .from("beephish_results")
-          .select(
-            "campaign_id,beephish_id,status,reported,email,first_name,last_name,position,department,modified_date,send_date",
-          )
-          .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-          .order("modified_date", { ascending: false })
-          .limit(5000),
-        supabase
-          .from("beephish_events")
-          .select("campaign_id,beephish_event_id,event_type,email,occurred_at")
-          .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-          .order("occurred_at", { ascending: false })
-          .limit(5000),
-        loadCompanyLogos(activeWorkspaceId),
-      ]);
+    const workspaceId = databaseWorkspaceId(activeWorkspaceId);
+    const isCurrentWorkspace = () =>
+      readActiveWorkspaceId() === activeWorkspaceId;
+    try {
+      const [campaignResult, results, events, companyLogos, excludedEmails] =
+        await Promise.all([
+          selectDashboardCampaigns(client, workspaceId, "launch_date"),
+          readRiskData<RawResult>(
+            (first, last) =>
+              client
+                .from("beephish_results")
+                .select(
+                  "campaign_id,beephish_id,status,reported,email,first_name,last_name,position,department,modified_date,send_date",
+                )
+                .eq("workspace_id", workspaceId)
+                .order("modified_date", { ascending: false })
+                .order("campaign_id")
+                .order("beephish_id")
+                .range(first, last),
+            isCurrentWorkspace,
+          ),
+          readRiskData<RawEvent>(
+            (first, last) =>
+              client
+                .from("beephish_events")
+                .select(
+                  "campaign_id,beephish_event_id,event_type,email,occurred_at",
+                )
+                .eq("workspace_id", workspaceId)
+                .order("occurred_at", { ascending: false })
+                .order("campaign_id")
+                .order("beephish_event_id")
+                .range(first, last),
+            isCurrentWorkspace,
+          ),
+          loadCompanyLogos(activeWorkspaceId),
+          loadWorkspaceExcludedEmails(workspaceId),
+        ]);
 
-    const queryError =
-      campaignResult.error ?? resultResult.error ?? eventResult.error;
-    if (!hasBeephishData(readActiveWorkspaceId())) return;
-    if (queryError) {
-      setError(queryError.message);
-      setLoading(false);
-      return;
+      if (!isCurrentWorkspace()) return;
+      if (campaignResult.error) throw campaignResult.error;
+
+      const campaignRows = (campaignResult.data ?? []).filter(
+        (campaign) => !campaignIsTest(campaign),
+      );
+      const includedCampaignIds = new Set(
+        campaignRows.map((campaign) => campaign.id),
+      );
+      const visibleResults = results.filter(
+        (result) =>
+          includedCampaignIds.has(result.campaign_id) &&
+          !excludedEmails.has(normalizeWorkspaceEmail(result.email)),
+      );
+      const visibleEvents = events.filter(
+        (event) =>
+          includedCampaignIds.has(event.campaign_id) &&
+          !excludedEmails.has(normalizeWorkspaceEmail(event.email)),
+      );
+      setCampaignTotal(campaignRows.length);
+      setPeople(
+        buildPeople(
+          visibleResults,
+          visibleEvents,
+          campaignRows,
+          companyLogos,
+          readPersonAvatars(),
+        ),
+      );
+      setUpdatedAt(
+        latestDate(campaignRows.map((campaign) => campaign.synced_at)),
+      );
+    } catch {
+      if (isCurrentWorkspace()) {
+        setError("Não foi possível carregar a leitura de risco.");
+      }
+    } finally {
+      if (isCurrentWorkspace()) setLoading(false);
     }
-
-    const campaignRows = ((campaignResult.data ?? []) as CampaignRow[]).filter(
-      (campaign) => !campaignIsTest(campaign),
-    );
-    const excludedEmails = await loadWorkspaceExcludedEmails(
-      databaseWorkspaceId(activeWorkspaceId),
-    );
-    const includedCampaignIds = new Set(
-      campaignRows.map((campaign) => campaign.id),
-    );
-    const visibleResults = ((resultResult.data ?? []) as RawResult[]).filter(
-      (result) =>
-        includedCampaignIds.has(result.campaign_id) &&
-        !excludedEmails.has(normalizeWorkspaceEmail(result.email)),
-    );
-    const visibleEvents = ((eventResult.data ?? []) as RawEvent[]).filter(
-      (event) =>
-        includedCampaignIds.has(event.campaign_id) &&
-        !excludedEmails.has(normalizeWorkspaceEmail(event.email)),
-    );
-    setCampaignTotal(campaignRows.length);
-    setPeople(
-      buildPeople(
-        visibleResults,
-        visibleEvents,
-        campaignRows,
-        companyLogos,
-        readPersonAvatars(),
-      ),
-    );
-    setUpdatedAt(
-      latestDate(campaignRows.map((campaign) => campaign.synced_at)),
-    );
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -678,29 +713,57 @@ function PeopleRiskPage() {
   );
 
   const visiblePeople = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
+    const normalizedSearch = deferredSearch.trim().toLowerCase();
     return people.filter((person) => {
-      const searchText = [
+      if (filter !== "all" && person.risk !== filter) return false;
+      if (department !== "all" && person.department !== department)
+        return false;
+      if (!normalizedSearch) return true;
+
+      return [
         person.name,
         person.email,
         person.department,
         ...person.campaigns.map((campaign) => campaign.name),
       ]
         .join(" ")
-        .toLowerCase();
-      return (
-        (filter === "all" || person.risk === filter) &&
-        (department === "all" || person.department === department) &&
-        (!normalizedSearch || searchText.includes(normalizedSearch))
-      );
+        .toLowerCase()
+        .includes(normalizedSearch);
     });
-  }, [department, filter, people, search]);
+  }, [department, filter, people, deferredSearch]);
 
-  const riskTable = useReactTable({
-    data: visiblePeople,
-    columns: riskTableColumns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  const currentPage = Math.min(
+    page,
+    Math.max(0, Math.ceil(visiblePeople.length / PEOPLE_PAGE_SIZE) - 1),
+  );
+  const firstPerson = currentPage * PEOPLE_PAGE_SIZE;
+  const pagePeople = visiblePeople.slice(
+    firstPerson,
+    firstPerson + PEOPLE_PAGE_SIZE,
+  );
+  const pagination = (
+    <RiskPagination
+      page={currentPage}
+      total={visiblePeople.length}
+      pageSize={PEOPLE_PAGE_SIZE}
+      onPageChange={setPage}
+    />
+  );
+
+  function updateSearch(value: string) {
+    setSearch(value);
+    setPage(0);
+  }
+
+  function updateRiskFilter(value: RiskFilter) {
+    setFilter(value);
+    setPage(0);
+  }
+
+  function updateDepartment(value: string) {
+    setDepartment(value);
+    setPage(0);
+  }
 
   return (
     <DashboardShell
@@ -741,14 +804,16 @@ function PeopleRiskPage() {
             departments={departments}
             department={department}
             filter={filter}
-            onDepartmentChange={setDepartment}
-            onFilterChange={setFilter}
-            onSearchChange={setSearch}
+            onDepartmentChange={updateDepartment}
+            onFilterChange={updateRiskFilter}
+            onSearchChange={updateSearch}
             onSelectPerson={setSelectedPerson}
             search={search}
             summary={summary}
             updatedAt={updatedAt}
-            visiblePeople={visiblePeople}
+            visiblePeople={pagePeople}
+            filteredCount={visiblePeople.length}
+            pagination={pagination}
           />
         ) : (
           <>
@@ -850,7 +915,7 @@ function PeopleRiskPage() {
                       className="risk-search-input"
                       placeholder="Buscar nome, e-mail ou campanha"
                       value={search}
-                      onChange={(event) => setSearch(event.target.value)}
+                      onChange={(event) => updateSearch(event.target.value)}
                     />
                   </label>
                 </div>
@@ -869,7 +934,7 @@ function PeopleRiskPage() {
                         className={`risk-filter ${filter === value ? "is-selected" : ""}`}
                         type="button"
                         key={value}
-                        onClick={() => setFilter(value)}
+                        onClick={() => updateRiskFilter(value)}
                       >
                         {label}
                       </button>
@@ -882,7 +947,7 @@ function PeopleRiskPage() {
                     className="risk-department-select"
                     id="risk-department"
                     value={department}
-                    onChange={(event) => setDepartment(event.target.value)}
+                    onChange={(event) => updateDepartment(event.target.value)}
                   >
                     <option value="all">Todas as áreas</option>
                     {departments.map((item) => (
@@ -905,8 +970,7 @@ function PeopleRiskPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {riskTable.getRowModel().rows.map((row) => {
-                        const person = row.original;
+                      {pagePeople.map((person) => {
                         return (
                           <tr key={person.id}>
                             <td>
@@ -1001,9 +1065,9 @@ function PeopleRiskPage() {
                   )}
                 </div>
                 <p className="mt-4 mb-0 text-[11px] text-[var(--text-muted)]">
-                  Mostrando {visiblePeople.length} de {people.length} pessoas
-                  consolidadas.
+                  {visiblePeople.length} de {people.length} pessoas no filtro.
                 </p>
+                {pagination}
               </article>
 
               <aside className="surface-card rounded-[var(--radius-card)] p-6 max-[720px]:rounded-[23px] max-[720px]:p-5">
