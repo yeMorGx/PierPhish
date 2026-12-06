@@ -9,6 +9,7 @@ export type CampaignPageView =
   | "pages"
   | "sendingProfiles"
   | "activity"
+  | "lab"
   | "connection";
 
 const groups = [
@@ -22,6 +23,7 @@ const groups = [
       },
       { view: "campaigns", href: "/campanhas", label: "Campanhas" },
       { view: "activity", href: "/campanhas/atividade", label: "Atividade" },
+      { view: "lab", href: "/campanhas/laboratorio", label: "Laboratório" },
     ],
   },
   {
@@ -83,7 +85,7 @@ export function CampaignsNavigation({
                   key={item.view}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-[var(--radius-control)] px-2.5 py-2 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${active ? "font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4" : "text-[var(--text-muted)] hover:text-[var(--ink)]"}`}
+                  className={`rounded-[var(--radius-control)] px-2.5 py-2 text-[13px] transition-colors focus-visible:bg-[var(--surface-soft)] focus-visible:text-[var(--ink)] focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-none ${active ? "font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4" : "text-[var(--text-muted)] hover:text-[var(--ink)]"}`}
                 >
                   {item.label}
                 </Link>

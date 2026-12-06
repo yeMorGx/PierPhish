@@ -2,7 +2,9 @@
 
 ## Estado desta entrega
 
-Há apenas uma base educacional sintética. `GET /api/campaigns/sender-identity-lab?workspaceId=...` lista exemplos fixos para membros autorizados; `POST` aceita somente `workspaceId` e `scenarioId`, exige administrador/proprietário e registra auditoria antes de retornar o resultado. O workspace informado é conferido contra a sessão e não concede acesso por si só. Os resultados SPF, DKIM e DMARC são exemplos inventados, não medições. Nenhuma mensagem é montada ou enviada; não há conexão SMTP, Mailpit, cabeçalho recebido ou execução persistida. Não há interface ainda.
+A tela Campanhas → Laboratório permite navegar pelos exemplos fixos de remetente, retorno e autenticação. A seleção apenas exibe os dados fictícios do catálogo. Não há SMTP, Mailpit ou envio nesta tela.
+
+A API existente mantém os controles próprios. `GET /api/campaigns/sender-identity-lab?workspaceId=...` lista exemplos fixos para membros autorizados. `POST` aceita somente `workspaceId` e `scenarioId`, exige administrador ou proprietário e registra auditoria antes de retornar o resultado. A tela não chama essa operação.
 
 ## Diagnóstico do projeto
 

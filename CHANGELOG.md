@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Tela do laboratório de remetentes — 2026-12-06
+
+- Adicionada a entrada Campanhas → Laboratório para navegar pelos três cenários fictícios e comparar remetente, retorno e resultados simulados de SPF, DKIM e DMARC. A página usa o layout e a proteção de acesso existentes. As prévias leem o catálogo fixo, sem API de execução, gravação no banco ou envio.
+- TypeScript, Prettier e detector visual aprovados. Navegação pelos três cenários conferida com teclado no navegador local e layout revisado em 1440 e 390 px. O endereço público informado no GitHub respondeu HTTP 402 durante a verificação. Nenhuma operação no Supabase realizada nesta etapa.
+
 ### Migration de identidades em produção — 2026-12-06
 
 - A pedido explícito do usuário, aplicadas as duas tabelas da migration `20261206025754_sender_identity_authorization` no projeto Supabase PierPhish de produção via editor SQL. A versão e o nome foram inseridos manualmente em `supabase_migrations.schema_migrations` na mesma transação; nenhuma migration antiga foi executada. O histórico antigo com versões divergentes continua pendente de reconciliação: não executar `db push` completo sem revisá-lo.
