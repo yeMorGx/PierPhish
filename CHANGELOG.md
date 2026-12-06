@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Validação da migration de identidades — 2026-12-06
+
+- Testada a versão final da migration em PostgreSQL 16 temporário sem rede no servidor de homologação, com tabelas e papéis simulados. Aplicação, estado pendente, bloqueio de referência vazia, identidade sem comprovação, período inválido, vínculo cruzado de workspaces, grants e RLS passaram. O contêiner temporário foi removido.
+- O Supabase informado continua identificado como produção. Seu histórico remoto registra várias migrations antigas com versões diferentes das correspondentes no repositório; a migration local de flags de teste também não apareceu na lista remota consultada. Não executar um `db push` completo antes de reconciliar o histórico. A nova migration não foi aplicada em produção; os testes não equivalem à validação integrada com Supabase Auth.
+
 ### Estrutura inicial de identidades — 2026-12-05
 
 - Criada a migration `20261206025754_sender_identity_authorization.sql`, com tabelas de identidades e autorizações de escopo, vínculo composto por workspace, RLS e acesso direto negado a anon/authenticated. A estrutura não habilita campanhas nem substitui verificação, aprovação e revalidação no servidor.
