@@ -1,5 +1,12 @@
 # Change log e passagem de contexto
 
+### Base sintética de identidade do remetente — 2026-12-05
+
+- Lidos os requisitos do pacote de simulação e registrado o diagnóstico por fases em `docs/simulacao-identidade-remetente.md`. O fluxo atual de campanhas não comprova identidade nem escopo formal; ele não foi alterado e não deve ser tratado como via aprovada para o novo módulo.
+- Acrescentados cenários educativos fixos em `.test` e API protegida por MFA/acesso ao workspace, com operação restrita a gestores, rejeição de campos extras e auditoria obrigatória. Resultados são sintéticos; não há SMTP, Mailpit, interface, persistência de execuções ou envio. Sem migração nem configuração nova.
+- `pnpm install --frozen-lockfile` instalou pacotes, mas retornou erro por script `workerd` não aprovado; não foi liberado. Com executáveis locais, Vitest passou (7 arquivos, 17 testes) e TypeScript passou. Build compilou e gerou páginas, mas falhou ao copiar o standalone por permissão de symlink no Windows (EPERM). Os testes da rota usam mocks e não comprovam RLS, MFA ou isolamento reais. Docker indisponível; segurança de rede e integração real não foram verificadas. Sem deploy ou operação remota.
+- Restam identidades verificadas, escopo e aprovação, revogação e parada, laboratório isolado validado, DNS, eventos, relatórios, interface e testes de integração e segurança. Manter o novo envio desativado até cumprir os critérios registrados no diagnóstico.
+
 ### Renovar convite na tela de cópia e rolagem do diretório — 2026-10-30
 
 - Painel do link privado recebe botão Gerar novo link, vinculado à mesma conta e à mesma API administrativa. Não cria outra pessoa, não envia e-mail e mantém as verificações de permissão e primeiro acesso pendente no servidor. Carregamento e falha de rede recebem feedback e liberação do estado ocupado.
