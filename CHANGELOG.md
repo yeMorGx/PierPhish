@@ -6,6 +6,7 @@
 - Visão geral, status, perfil e apresentação pedem somente as colunas usadas na interface. O filtro de workspace e a compatibilidade com instalações sem a coluna `is_test` foram preservados.
 - Sete referências PNG passaram a usar seis WebP sem perdas com hash, eliminando uma duplicação. Os arquivos de arte passaram de 14,10 para 10,10 MB. O JavaScript inicial da visão geral caiu de 695 para 525 kB em gzip.
 - TypeScript aprovado. Build compilou e gerou 74 páginas, mas o empacotamento standalone falhou pelo bloqueio de symlinks do Windows (EPERM). Servidor local confirmou login, visão geral, gzip e cache imutável para os arquivos com hash. O endereço público retornou HTTP 402. As medições locais e o estado dos 31 itens estão em `docs/desempenho-checklist.md`. Nenhuma migração ou configuração remota de infraestrutura aplicada.
+- Commit `2e3d7cb` enviado a `origin/main`. O Vercel reportou `Account is blocked.` para esse commit e o endereço público continuou respondendo HTTP 402. A publicação depende de restabelecer a hospedagem.
 
 ### Limite de espera da sincronização — 2026-12-06
 
