@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Migration de identidades em produção — 2026-12-06
+
+- A pedido explícito do usuário, aplicadas as duas tabelas da migration `20261206025754_sender_identity_authorization` no projeto Supabase PierPhish de produção via editor SQL. A versão e o nome foram inseridos manualmente em `supabase_migrations.schema_migrations` na mesma transação; nenhuma migration antiga foi executada. O histórico antigo com versões divergentes continua pendente de reconciliação: não executar `db push` completo sem revisá-lo.
+- Consulta posterior confirmou as duas tabelas, RLS ativo, SELECT negado a `anon` e `authenticated`, SELECT concedido a `service_role` e registro da migration. Não foram testadas todas as operações nem Auth/RLS integrados em produção. Não houve deploy da aplicação, cadastro de identidades ou envio de campanhas. A estrutura é inicial e não autoriza envio.
+
 ### Validação da migration de identidades — 2026-12-06
 
 - Testada a versão final da migration em PostgreSQL 16 temporário sem rede no servidor de homologação, com tabelas e papéis simulados. Aplicação, estado pendente, bloqueio de referência vazia, identidade sem comprovação, período inválido, vínculo cruzado de workspaces, grants e RLS passaram. O contêiner temporário foi removido.
