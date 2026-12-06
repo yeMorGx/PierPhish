@@ -20,7 +20,7 @@ export default function NotFound() {
         fill
         priority
         sizes="100vw"
-        src="/not-found-ocean-artwork.png"
+        src="/artwork/not-found-ocean-artwork.f4a30ca81fea.webp"
         unoptimized
       />
 

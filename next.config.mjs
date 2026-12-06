@@ -11,6 +11,19 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/export/pptx": ["./templates/pptx/base.pptx"],
   },
+  async headers() {
+    return [
+      {
+        source: "/artwork/:file([a-z-]+\\.[a-f0-9]{12}\\.webp)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

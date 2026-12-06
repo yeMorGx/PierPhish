@@ -6143,7 +6143,7 @@ html[data-theme="dark"] .campaign-logo-error {
 .workspace-modal:has(> .workspace-manage-header) .workspace-manage-header-art {
   inset: 0 0 68px;
   border-bottom: 1px solid var(--line-soft);
-  background-image: url("/workspace-temple-hero.png");
+  background-image: url("/artwork/workspace-temple-hero.b7c57f1e1b47.webp");
   background-position: center 44%;
   background-size: cover;
 }
@@ -6792,7 +6792,7 @@ html[data-theme="dark"] .campaign-logo-error {
       rgba(8, 14, 17, 0.13) 52%,
       var(--surface) 100%
     ),
-    url("/workspace-temple-hero.png");
+    url("/artwork/workspace-temple-hero.b7c57f1e1b47.webp");
   background-repeat: no-repeat;
   background-position:
     center,
@@ -13678,7 +13678,7 @@ html[data-theme][data-card-style] .companies-header {
   border-radius: 20px !important;
   padding: 30px clamp(24px, 4vw, 48px);
   color: #ffffff;
-  background: #172126 url("/companies-header-meadow.png") center 64% / cover
+  background: #172126 url("/artwork/companies-header-meadow.862bb5cf38a6.webp") center 64% / cover
     no-repeat !important;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -13953,7 +13953,7 @@ html[data-theme][data-card-style] .companies-workspace-hero {
   border-radius: 22px !important;
   padding: 30px clamp(24px, 4.6vw, 62px);
   color: #ffffff;
-  background: #172126 url("/companies-workspace-hero.png") center 18% / cover
+  background: #172126 url("/artwork/companies-workspace-hero.604599a92af2.webp") center 18% / cover
     no-repeat !important;
   box-shadow: none;
   -webkit-backdrop-filter: none;

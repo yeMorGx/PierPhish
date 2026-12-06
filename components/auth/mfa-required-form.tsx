@@ -237,7 +237,7 @@ export function MfaRequiredForm() {
           <StaticAuthArtwork
             alt=""
             caption="Conscientização que protege cada pessoa."
-            src="/mfa-door-background.png"
+            src="/artwork/mfa-door-background.f915f28cc2c4.webp"
           />
         }
       >
@@ -254,7 +254,7 @@ export function MfaRequiredForm() {
         <StaticAuthArtwork
           alt=""
           caption="Conscientização que protege cada pessoa."
-          src="/mfa-door-background.png"
+          src="/artwork/mfa-door-background.f915f28cc2c4.webp"
         />
       }
     >

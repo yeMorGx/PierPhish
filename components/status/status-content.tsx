@@ -1,5 +1,6 @@
 "use client";
 
+import { selectDashboardCampaigns } from "@/lib/campaigns/dashboard-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -130,24 +131,20 @@ export function StatusContent() {
 
     setLoading(true);
     setError(null);
-    const { data, error: queryError } = await client
-      .from("beephish_campaigns")
-      .select("*")
-      .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-      .order("synced_at", { ascending: false });
+    const { data, error: queryError } = await selectDashboardCampaigns(
+      client,
+      databaseWorkspaceId(activeWorkspaceId),
+      "synced_at",
+    );
 
-    if (!hasBeephishData(readActiveWorkspaceId())) return;
+    if (readActiveWorkspaceId() !== activeWorkspaceId) return;
     if (queryError) {
       setError("Não foi possível validar os dados agora.");
       setLoading(false);
       return;
     }
 
-    setCampaigns(
-      ((data ?? []) as Campaign[]).filter(
-        (campaign) => !campaignIsTest(campaign),
-      ),
-    );
+    setCampaigns((data ?? []).filter((campaign) => !campaignIsTest(campaign)));
     setLoading(false);
   }
 

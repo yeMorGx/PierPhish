@@ -1,5 +1,6 @@
 "use client";
 
+import { selectDashboardCampaigns } from "@/lib/campaigns/dashboard-query";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -143,13 +144,14 @@ export function PresentationContent() {
     }
 
     setLoading(true);
-    const { data: nextCampaigns, error: queryError } = await supabase
-      .from("beephish_campaigns")
-      .select("*")
-      .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-      .order("launch_date", { ascending: false });
+    const { data: nextCampaigns, error: queryError } =
+      await selectDashboardCampaigns(
+        supabase,
+        databaseWorkspaceId(activeWorkspaceId),
+        "launch_date",
+      );
 
-    if (!hasBeephishData(readActiveWorkspaceId())) return;
+    if (readActiveWorkspaceId() !== activeWorkspaceId) return;
     if (queryError) {
       setError(queryError.message);
       setLoading(false);
@@ -157,9 +159,7 @@ export function PresentationContent() {
     }
 
     setCampaigns(
-      ((nextCampaigns ?? []) as Campaign[]).filter(
-        (campaign) => !campaignIsTest(campaign),
-      ),
+      (nextCampaigns ?? []).filter((campaign) => !campaignIsTest(campaign)),
     );
     setLoading(false);
   }, [activeWorkspaceId, workspaceHasBeephishData]);

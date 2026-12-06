@@ -1,5 +1,6 @@
 "use client";
 
+import { selectDashboardCampaigns } from "@/lib/campaigns/dashboard-query";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import type { Campaign } from "@/components/dashboard/types";
@@ -83,11 +84,11 @@ export function ProfileContent() {
     async function loadCampaigns() {
       if (!client) return;
       setError(null);
-      const { data, error: queryError } = await client
-        .from("beephish_campaigns")
-        .select("*")
-        .eq("workspace_id", databaseWorkspaceId(activeWorkspaceId))
-        .order("synced_at", { ascending: false });
+      const { data, error: queryError } = await selectDashboardCampaigns(
+        client,
+        databaseWorkspaceId(activeWorkspaceId),
+        "synced_at",
+      );
 
       if (!mounted) return;
       if (queryError) {
@@ -97,9 +98,7 @@ export function ProfileContent() {
       }
 
       setCampaigns(
-        ((data ?? []) as Campaign[]).filter(
-          (campaign) => !campaignIsTest(campaign),
-        ),
+        (data ?? []).filter((campaign) => !campaignIsTest(campaign)),
       );
       setLoading(false);
     }

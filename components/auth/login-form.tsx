@@ -196,7 +196,7 @@ function LoginArtworkContent() {
       muted
       playsInline
       preload="metadata"
-      poster="/pierphish-login.png"
+      poster="/artwork/pierphish-login.74b83554b4ac.webp"
     >
       <source src="/pierphish-login.mp4" type="video/mp4" />
       Seu navegador não suporta vídeo.

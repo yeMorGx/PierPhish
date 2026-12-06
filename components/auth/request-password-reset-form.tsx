@@ -50,7 +50,7 @@ export function RequestPasswordResetForm() {
         <StaticAuthArtwork
           alt="Ilustração de segurança digital do PierSec."
           caption="Acesso seguro ao seu ambiente."
-          src="/password-reset-artwork.png"
+          src="/artwork/companies-workspace-hero.604599a92af2.webp"
         />
       }
     >

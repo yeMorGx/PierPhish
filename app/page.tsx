@@ -1,6 +1,8 @@
 "use client";
 
+import { selectDashboardCampaigns } from "@/lib/campaigns/dashboard-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -13,7 +15,6 @@ import {
 } from "@/components/dashboard/dashboard-date-filter";
 import { ExportCanvaButton } from "@/components/export/ExportCanvaButton";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { VisualDashboardContent } from "@/components/dashboard/visual-dashboard-content";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Icon } from "@/components/ui/icon";
 import {
@@ -23,6 +24,7 @@ import {
 import type {
   Campaign,
   CampaignBar,
+  CampaignParticipant,
   CampaignParticipants,
   CampaignSummary,
 } from "@/components/dashboard/types";
@@ -50,6 +52,12 @@ import {
   loadWorkspaceExcludedEmails,
   normalizeWorkspaceEmail,
 } from "@/lib/workspace-exclusions";
+
+const VisualDashboardContent = dynamic(() =>
+  import("@/components/dashboard/visual-dashboard-content").then(
+    (module) => module.VisualDashboardContent,
+  ),
+);
 
 type RawParticipant = {
   campaign_id: number;
@@ -516,11 +524,11 @@ function HomeContent() {
     setDeliveryResults({});
     setError(null);
 
-    const { data, error: queryError } = await supabase
-      .from("beephish_campaigns")
-      .select("*")
-      .eq("workspace_id", requestedDatabaseWorkspaceId)
-      .order("launch_date", { ascending: false });
+    const { data, error: queryError } = await selectDashboardCampaigns(
+      supabase,
+      requestedDatabaseWorkspaceId,
+      "launch_date",
+    );
 
     if (readActiveWorkspaceId() !== requestedWorkspaceId) return;
     if (queryError) {
@@ -529,7 +537,7 @@ function HomeContent() {
       return;
     }
 
-    const nextCampaigns = (data ?? []) as Campaign[];
+    const nextCampaigns = data ?? [];
     setCampaigns(nextCampaigns);
     const avatars = readPersonAvatars();
     setPersonAvatars(avatars);
@@ -537,12 +545,16 @@ function HomeContent() {
       requestedDatabaseWorkspaceId,
     );
     if (readActiveWorkspaceId() !== requestedWorkspaceId) return;
-    const nextParticipants: CampaignParticipants = {};
+    const participantsById = new Map<
+      string,
+      Map<string, CampaignParticipant>
+    >();
     const nextDeliveryResults: Record<string, DeliveryResultSummary> = {};
     for (const campaign of nextCampaigns)
       nextDeliveryResults[String(campaign.id)] = { total: 0, failed: 0 };
     if (nextCampaigns.length) {
       const pageSize = 1000;
+      const campaignIds = nextCampaigns.map((campaign) => campaign.id);
       const participantRows: RawParticipant[] = [];
       for (let start = 0; ; start += pageSize) {
         const { data: participantData, error: participantError } =
@@ -552,10 +564,7 @@ function HomeContent() {
               "campaign_id,beephish_id,first_name,last_name,email,reported,status,modified_date",
             )
             .eq("workspace_id", requestedDatabaseWorkspaceId)
-            .in(
-              "campaign_id",
-              nextCampaigns.map((campaign) => campaign.id),
-            )
+            .in("campaign_id", campaignIds)
             .order("modified_date", { ascending: false })
             .order("campaign_id", { ascending: true })
             .order("beephish_id", { ascending: true })
@@ -588,33 +597,31 @@ function HomeContent() {
         nextDeliveryResults[key].total += 1;
         if (isDeliveryFailure(participant.status))
           nextDeliveryResults[key].failed += 1;
-        const current = nextParticipants[key] ?? [];
+        let current = participantsById.get(key);
+        if (!current) {
+          current = new Map();
+          participantsById.set(key, current);
+        }
         const interactions = participantInteractions(participant.status);
-        const existing = current.find((person) => person.id === personId);
-        nextParticipants[key] = existing
-          ? current.map((person) =>
-              person.id === personId
-                ? {
-                    ...person,
-                    reported: person.reported || Boolean(participant.reported),
-                    clicked: person.clicked || interactions.clicked,
-                    submitted: person.submitted || interactions.submitted,
-                  }
-                : person,
-            )
-          : [
-              ...current,
-              {
-                id: personId,
-                name,
-                reported: Boolean(participant.reported),
-                ...interactions,
-              },
-            ];
+        const existing = current.get(personId);
+        current.set(personId, {
+          id: personId,
+          name: existing?.name ?? name,
+          reported: existing?.reported || Boolean(participant.reported),
+          clicked: existing?.clicked || interactions.clicked,
+          submitted: existing?.submitted || interactions.submitted,
+        });
       }
     }
     if (readActiveWorkspaceId() !== requestedWorkspaceId) return;
-    setParticipantsByCampaign(nextParticipants);
+    setParticipantsByCampaign(
+      Object.fromEntries(
+        Array.from(participantsById, ([key, participants]) => [
+          key,
+          Array.from(participants.values()),
+        ]),
+      ),
+    );
     setDeliveryResults(nextDeliveryResults);
     setParticipantsLoading(false);
     if (

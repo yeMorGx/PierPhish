@@ -1,6 +1,6 @@
 "use client";
 
-import JSZip from "jszip";
+import type JSZip from "jszip";
 import {
   MAX_EXPORT_CAMPAIGNS,
   type CampaignExportSummary,
@@ -232,6 +232,7 @@ async function loadTemplate(file: File) {
 
   let zip: JSZip;
   try {
+    const { default: JSZip } = await import("jszip");
     zip = await JSZip.loadAsync(await file.arrayBuffer());
   } catch {
     throw new Error("Não foi possível abrir esse PowerPoint.");

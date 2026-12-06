@@ -110,7 +110,7 @@ export function PasswordSetupForm() {
         <StaticAuthArtwork
           alt="Uma pessoa encontra uma chave dourada em uma rua escura e chuvosa."
           caption="Uma visão mais clara sobre o comportamento humano."
-          src="/password-reset-artwork.png"
+          src="/artwork/companies-workspace-hero.604599a92af2.webp"
         />
       }
     >

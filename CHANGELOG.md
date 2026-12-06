@@ -1,5 +1,12 @@
 # Change log e passagem de contexto
 
+### Desempenho da visão geral e dos arquivos estáticos — 2026-12-06
+
+- A visão geral carrega os gráficos do modo visual sob demanda e só carrega o leitor ZIP ao abrir um PowerPoint do Canva. A consolidação de participantes mantém a ordem e os indicadores, com uma busca por identificador em vez de percorrer novamente a lista.
+- Visão geral, status, perfil e apresentação pedem somente as colunas usadas na interface. O filtro de workspace e a compatibilidade com instalações sem a coluna `is_test` foram preservados.
+- Sete referências PNG passaram a usar seis WebP sem perdas com hash, eliminando uma duplicação. Os arquivos de arte passaram de 14,10 para 10,10 MB. O JavaScript inicial da visão geral caiu de 695 para 525 kB em gzip.
+- TypeScript aprovado. Build compilou e gerou 74 páginas, mas o empacotamento standalone falhou pelo bloqueio de symlinks do Windows (EPERM). Servidor local confirmou login, visão geral, gzip e cache imutável para os arquivos com hash. O endereço público retornou HTTP 402. As medições locais e o estado dos 31 itens estão em `docs/desempenho-checklist.md`. Nenhuma migração ou configuração remota de infraestrutura aplicada.
+
 ### Limite de espera da sincronização — 2026-12-06
 
 - A consulta externa da sincronização interrompe requisições e leitura de resposta após 30 segundos e informa a falha para nova tentativa. Não altera autenticação, escopo de workspace ou fila de campanhas.
