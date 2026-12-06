@@ -1,5 +1,9 @@
 # Change log e passagem de contexto
 
+### Publicação do laboratório — 2026-12-06
+
+- A pedido do usuário, enviado o commit `1f6a501` e os quatro commits anteriores locais para `origin/main`. O status do Vercel para o commit reportou falha com a mensagem `Account is blocked.`; a publicação em produção não foi confirmada. O laboratório permanece educativo e não dispara campanhas reais.
+
 ### Tela do laboratório de remetentes — 2026-12-06
 
 - Adicionada a entrada Campanhas → Laboratório para navegar pelos três cenários fictícios e comparar remetente, retorno e resultados simulados de SPF, DKIM e DMARC. A página usa o layout e a proteção de acesso existentes. As prévias leem o catálogo fixo, sem API de execução, gravação no banco ou envio.
