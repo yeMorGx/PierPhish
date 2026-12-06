@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Limite de espera da sincronização — 2026-12-06
+
+- A consulta externa da sincronização interrompe requisições e leitura de resposta após 30 segundos e informa a falha para nova tentativa. Não altera autenticação, escopo de workspace ou fila de campanhas.
+- Diagnóstico inicial do checklist de 31 itens: Next.js já divide rotas, Geist usa next/font, notificações usam React Query e há consultas paralelas em partes do projeto. Isso não comprova cobertura integral nem melhora medida. Restam auditoria dos demais itens, medições reais e avaliação de infraestrutura, banco e possíveis custos; nenhuma operação remota foi realizada.
+- TypeScript executado diretamente com sucesso. `pnpm lint` e `pnpm exec prettier` foram bloqueados por script de instalação `workerd` não aprovado; Prettier executado diretamente. Build compilou e gerou 74 páginas, mas falhou ao copiar o standalone por permissão de symlink no Windows (EPERM). Sem medição antes/depois ou deploy confirmado.
+
 ### Publicação do laboratório — 2026-12-06
 
 - A pedido do usuário, enviado o commit `1f6a501` e os quatro commits anteriores locais para `origin/main`. O status do Vercel para o commit reportou falha com a mensagem `Account is blocked.`; a publicação em produção não foi confirmada. O laboratório permanece educativo e não dispara campanhas reais.

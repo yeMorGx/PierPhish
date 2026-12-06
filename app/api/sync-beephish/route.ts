@@ -242,10 +242,23 @@ function basicAuthorization(company: Company) {
 }
 
 async function beephishGet(path: string, authorization: string) {
-  const response = await fetch(`${beephishBaseUrl}${path}`, {
-    headers: { Accept: "application/json", Authorization: authorization },
-  });
-  const text = await response.text();
+  const signal = AbortSignal.timeout(30_000);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${beephishBaseUrl}${path}`, {
+      headers: { Accept: "application/json", Authorization: authorization },
+      signal,
+    });
+    text = await response.text();
+  } catch (error) {
+    if (signal.aborted) {
+      throw new Error(
+        "O serviço de campanhas demorou para responder. Tente novamente.",
+      );
+    }
+    throw error;
+  }
   let payload: any;
   try {
     payload = JSON.parse(text);
