@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Estrutura inicial de identidades — 2026-12-05
+
+- Criada a migration `20261206025754_sender_identity_authorization.sql`, com tabelas de identidades e autorizações de escopo, vínculo composto por workspace, RLS e acesso direto negado a anon/authenticated. A estrutura não habilita campanhas nem substitui verificação, aprovação e revalidação no servidor.
+- Em PostgreSQL 16 temporário no servidor de homologação, isolado sem rede e removido após o teste, a primeira versão da migration foi aplicada sobre tabelas e papéis simulados. Foram verificados vínculo entre workspaces, estado pendente, bloqueio de verificação sem evidência, grants e RLS. Após o teste, reforçada a validação contra referências compostas apenas por espaços; esta última alteração ainda não foi retestada. Sem teste de integração com Supabase Auth ou aplicação remota da migration.
+- O painel identificou o projeto Supabase informado como produção. Branch de desenvolvimento exige upgrade e cobrança; não foi criada. Há divergências de identificadores no histórico de migrations local/remoto que exigem reconciliação antes de qualquer aplicação. O trabalho está incompleto; faltam revisão, testes de integração, políticas de autorização, interface e fluxo de campanha. Não habilitar envio.
+
 ### Base sintética de identidade do remetente — 2026-12-05
 
 - Lidos os requisitos do pacote de simulação e registrado o diagnóstico por fases em `docs/simulacao-identidade-remetente.md`. O fluxo atual de campanhas não comprova identidade nem escopo formal; ele não foi alterado e não deve ser tratado como via aprovada para o novo módulo.
