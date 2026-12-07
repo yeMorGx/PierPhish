@@ -871,21 +871,39 @@ export async function PATCH(request: NextRequest) {
         404,
       );
     }
+    if (ownerWorkspaceIds && membership.role === "owner") {
+      return responseError(
+        "O acesso de um proprietário não pode ser alterado por outro proprietário.",
+        403,
+      );
+    }
 
     const excludeFromStatistics =
       typeof payload.excludeFromStatistics === "boolean"
         ? payload.excludeFromStatistics
         : Boolean(membership.exclude_from_statistics);
-    const { error: updateError } = await client
+    const { data: updated, error: updateError } = await client
       .from("pierphish_workspace_members")
       .update({
         role,
-        exclude_from_statistics: excludeFromStatistics,
+        ...(typeof payload.excludeFromStatistics === "boolean"
+          ? { exclude_from_statistics: excludeFromStatistics }
+          : {}),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", membership.id);
+      .eq("id", membership.id)
+      .eq("role", membership.role)
+      .eq("status", "active")
+      .select("id")
+      .maybeSingle();
     if (updateError) {
       return responseError("Não foi possível salvar o acesso do usuário.", 502);
+    }
+    if (!updated) {
+      return responseError(
+        "O acesso mudou. Atualize a lista e tente novamente.",
+        409,
+      );
     }
 
     const previousExcluded = Boolean(membership.exclude_from_statistics);
@@ -915,13 +933,15 @@ export async function PATCH(request: NextRequest) {
       });
     }
 
-    try {
-      await recalculateWorkspaceCampaignStats(client, workspaceId);
-    } catch {
-      return responseError(
-        "O acesso foi salvo, mas não foi possível atualizar os indicadores deste workspace.",
-        502,
-      );
+    if (typeof payload.excludeFromStatistics === "boolean") {
+      try {
+        await recalculateWorkspaceCampaignStats(client, workspaceId);
+      } catch {
+        return responseError(
+          "O acesso foi salvo, mas não foi possível atualizar os indicadores deste workspace.",
+          502,
+        );
+      }
     }
 
     return NextResponse.json({

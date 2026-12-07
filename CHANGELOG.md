@@ -1,5 +1,13 @@
 # Change log e passagem de contexto
 
+### Edição de cargo no diretório e consulta de empresas — 2026-12-07
+
+- Diretório de usuários inclui “Editar cargo” no menu da pessoa. O diálogo mostra o workspace, o cargo atual e a descrição da opção escolhida. A coluna Cargo acompanha o salvamento e usa texto simples, com datas compactas.
+- A edição reaproveita autorização por workspace, MFA e auditoria da API. Uma troca de cargo preserva a configuração de indicadores. Atualizações concorrentes de cargo ou status durante o salvamento recebem conflito.
+- Membros ativos podem consultar todas as empresas dos workspaces a que pertencem. Operações administrativas e metadados de conexão continuam limitados a proprietários e administradores. Sem migração ou operação remota de banco.
+- Validações: TypeScript, Prettier, `git diff --check` e duas rodadas de revisão do diálogo no Chrome local com dados de demonstração, a 1440 e 390 px. Sem testes automatizados, conta remota ou deploy verificado.
+- Próximo passo em produção: conferir o diretório com uma conta autorizada e a listagem de empresas com uma conta Visualizador no mesmo workspace.
+
 ### Carregamento e paginação da leitura de risco — 2026-12-06
 
 - Os modos padrão e visual renderizam até 25 pessoas por página e filtram toda a lista carregada. A busca usa o valor diferido do React, e os filtros voltam à primeira página. Avatares de pessoas carregam sob demanda com dimensões declaradas, e os rankings da visão geral reservam espaço enquanto os dados chegam.

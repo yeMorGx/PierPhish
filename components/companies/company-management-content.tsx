@@ -232,9 +232,12 @@ export function CompanyManagementContent() {
   useDialogScrollLock(Boolean(deleteTarget), deleteCompanyDialogRef);
 
   const adminAccess =
+    !isSupabaseConfigured ||
     isAdminUser(user) ||
-    activeWorkspaceRole === "owner" ||
-    activeWorkspaceRole === "admin";
+    (selectedWorkspaceId === activeWorkspaceId &&
+      (activeWorkspaceRole === "owner" || activeWorkspaceRole === "admin"));
+  const canViewCompanies =
+    !isSupabaseConfigured || isAdminUser(user) || activeWorkspaceRole !== null;
   const selectedWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === selectedWorkspaceId),
     [selectedWorkspaceId, workspaces],
@@ -339,10 +342,10 @@ export function CompanyManagementContent() {
   }, [activeWorkspaceId, ready, user?.id]);
 
   useEffect(() => {
-    if (isSupabaseConfigured && adminAccess && ready) void loadData();
+    if (isSupabaseConfigured && canViewCompanies && ready) void loadData();
     // A sessão precisa estar pronta antes de consultar a rota protegida.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adminAccess, ready]);
+  }, [canViewCompanies, ready, user?.id]);
 
   async function getAccessToken() {
     if (!supabase) return null;
@@ -355,13 +358,11 @@ export function CompanyManagementContent() {
     setError(null);
     const accessToken = await getAccessToken();
     if (!accessToken) {
-      setError(
-        "Sua sessão expirou. Entre novamente para administrar empresas.",
-      );
+      setError("Sua sessão expirou. Entre novamente para ver as empresas.");
       setLoading(false);
       return;
     }
-    const response = await fetch("/api/admin/companies", {
+    const response = await fetch("/api/admin/companies?view=directory", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const body = (await response.json().catch(() => ({}))) as {
@@ -370,7 +371,7 @@ export function CompanyManagementContent() {
       error?: string;
     };
     if (!response.ok) {
-      if (response.status === 503) {
+      if (response.status === 503 && adminAccess) {
         const localWorkspaces = readLocalWorkspaces();
         setWorkspaces(localWorkspaces);
         setCompanies(readLocalCompanies());
@@ -690,12 +691,12 @@ export function CompanyManagementContent() {
           <section className="surface-card companies-loading" role="status">
             Verificando o acesso ao workspace…
           </section>
-        ) : !adminAccess ? (
+        ) : !canViewCompanies ? (
           <section
             className="surface-card companies-access-denied"
             role="alert"
           >
-            Esta área é reservada para administradores.
+            Você precisa de acesso a este workspace para ver as empresas.
           </section>
         ) : loading ? (
           <section className="surface-card companies-loading" role="status">
@@ -707,13 +708,20 @@ export function CompanyManagementContent() {
               <>
                 <section
                   className="surface-card companies-workspace-hero"
-                  role="button"
-                  tabIndex={0}
-                  aria-haspopup="dialog"
-                  aria-label={`Editar workspace ${selectedWorkspace.name}`}
-                  onClick={openWorkspaceManager}
+                  role={adminAccess ? "button" : undefined}
+                  tabIndex={adminAccess ? 0 : undefined}
+                  aria-haspopup={adminAccess ? "dialog" : undefined}
+                  aria-label={
+                    adminAccess
+                      ? `Editar workspace ${selectedWorkspace.name}`
+                      : undefined
+                  }
+                  onClick={adminAccess ? openWorkspaceManager : undefined}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (
+                      adminAccess &&
+                      (event.key === "Enter" || event.key === " ")
+                    ) {
                       event.preventDefault();
                       openWorkspaceManager();
                     }
@@ -759,14 +767,16 @@ export function CompanyManagementContent() {
                         Conexões e plataformas de e-mail dos clientes.
                       </p>
                     </div>
-                    <button
-                      className="companies-secondary-button"
-                      type="button"
-                      onClick={() => openCompanyModal()}
-                    >
-                      <Icon name="arrow" size={15} />
-                      Adicionar cliente
-                    </button>
+                    {adminAccess && (
+                      <button
+                        className="companies-secondary-button"
+                        type="button"
+                        onClick={() => openCompanyModal()}
+                      >
+                        <Icon name="arrow" size={15} />
+                        Adicionar cliente
+                      </button>
+                    )}
                   </div>
                   <div
                     className="companies-view-switch"
@@ -822,27 +832,29 @@ export function CompanyManagementContent() {
                             {company.description ||
                               "Sem informações adicionais."}
                           </p>
-                          <div className="companies-client-credentials">
-                            <span>Client ID</span>
-                            <strong>{company.clientId}</strong>
-                            <span>Client Secret</span>
-                            <strong>
-                              •••• ••••{" "}
-                              {company.clientSecretLast4 || "não definido"}
-                            </strong>
-                          </div>
+                          {adminAccess && (
+                            <div className="companies-client-credentials">
+                              <span>Client ID</span>
+                              <strong>{company.clientId}</strong>
+                              <span>Client Secret</span>
+                              <strong>
+                                •••• ••••{" "}
+                                {company.clientSecretLast4 || "não definido"}
+                              </strong>
+                            </div>
+                          )}
                           <div className="companies-client-footer">
                             <small>
                               Adicionado {formatDate(company.createdAt)}
                             </small>
-                            <div className="companies-card-actions">
-                              <button
-                                type="button"
-                                onClick={() => openCompanyModal(company)}
-                              >
-                                Editar <Icon name="arrow" size={14} />
-                              </button>
-                              {adminAccess && (
+                            {adminAccess && (
+                              <div className="companies-card-actions">
+                                <button
+                                  type="button"
+                                  onClick={() => openCompanyModal(company)}
+                                >
+                                  Editar <Icon name="arrow" size={14} />
+                                </button>
                                 <button
                                   className="companies-card-delete-button"
                                   type="button"
@@ -850,8 +862,8 @@ export function CompanyManagementContent() {
                                 >
                                   Excluir <Icon name="close" size={13} />
                                 </button>
-                              )}
-                            </div>
+                              </div>
+                            )}
                           </div>
                         </article>
                       ))}
@@ -862,18 +874,22 @@ export function CompanyManagementContent() {
                         <Icon name="shield" size={20} />
                       </span>
                       <strong>Nenhuma conexão neste workspace.</strong>
-                      <span>
-                        Adicione um cliente com Client ID e Client Secret para
-                        começar.
-                      </span>
-                      <button
-                        className="companies-primary-button"
-                        type="button"
-                        onClick={() => openCompanyModal()}
-                      >
-                        Adicionar primeiro cliente{" "}
-                        <Icon name="arrow" size={15} />
-                      </button>
+                      {adminAccess && (
+                        <>
+                          <span>
+                            Adicione um cliente com Client ID e Client Secret
+                            para começar.
+                          </span>
+                          <button
+                            className="companies-primary-button"
+                            type="button"
+                            onClick={() => openCompanyModal()}
+                          >
+                            Adicionar primeiro cliente{" "}
+                            <Icon name="arrow" size={15} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </section>

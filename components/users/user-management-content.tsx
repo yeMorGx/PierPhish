@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
+import { Dialog } from "@base-ui/react/dialog";
 import { MoreHorizontal } from "lucide-react";
 import {
   createColumnHelper,
@@ -170,7 +171,7 @@ function formatDate(value: string | null) {
   if (!value) return "Ainda não acessou";
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
-    month: "short",
+    month: "2-digit",
     year: "numeric",
   }).format(new Date(value));
 }
@@ -249,6 +250,12 @@ export function UserManagementContent() {
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
+  const [roleTarget, setRoleTarget] = useState<ManagedUser | null>(null);
+  const [roleWorkspaceId, setRoleWorkspaceId] = useState("");
+  const [draftRole, setDraftRole] = useState<WorkspaceRole>("viewer");
+  const [roleError, setRoleError] = useState("");
+  const [savingRole, setSavingRole] = useState(false);
+  const roleTriggerRef = useRef<HTMLElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
   const userDialogRef = useRef<HTMLDivElement>(null);
   const resetDialogRef = useRef<HTMLFormElement>(null);
@@ -721,6 +728,91 @@ export function UserManagementContent() {
         (membership) => membership.role === "owner",
       )
     );
+  }
+
+  function editableMemberships(managedUser: ManagedUser) {
+    if (managedUser.id === user?.id || managedUser.isGlobalAdmin) return [];
+    if (globalAdminAccess) return managedUser.workspaceMemberships;
+    return managedUser.workspaceMemberships.filter(
+      (membership) =>
+        membership.role !== "owner" &&
+        workspaceOptions.some(
+          (workspace) =>
+            workspace.id === membership.workspaceId &&
+            workspace.role === "owner",
+        ),
+    );
+  }
+
+  const roleMemberships = roleTarget ? editableMemberships(roleTarget) : [];
+  const roleMembership = roleMemberships.find(
+    (membership) => membership.workspaceId === roleWorkspaceId,
+  );
+
+  async function saveRole(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      !roleTarget ||
+      !roleMembership ||
+      savingRole ||
+      draftRole === roleMembership.role
+    )
+      return;
+    const userId = roleTarget.id;
+    const workspaceId = roleMembership.workspaceId;
+    setSavingRole(true);
+    setRoleError("");
+    try {
+      if (isSupabaseConfigured) {
+        const token = await getAccessToken();
+        if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await fetch("/api/admin/users", {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            action: "update-membership",
+            userId,
+            workspaceId,
+            role: draftRole,
+          }),
+        });
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          throw new Error(body?.error ?? "Não foi possível salvar o cargo.");
+        }
+      }
+      const updateUsers = (current: ManagedUser[]) =>
+        current.map((person) =>
+          person.id !== userId
+            ? person
+            : {
+                ...person,
+                workspaceMemberships: person.workspaceMemberships.map(
+                  (membership) =>
+                    membership.workspaceId === workspaceId
+                      ? { ...membership, role: draftRole }
+                      : membership,
+                ),
+              },
+        );
+      if (isSupabaseConfigured) setUsers(updateUsers);
+      else persistDemoUsers(updateUsers(users));
+      setRoleTarget(null);
+      setNotice("Cargo atualizado.");
+    } catch (error) {
+      setRoleError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar o cargo.",
+      );
+    } finally {
+      setSavingRole(false);
+    }
   }
 
   function openResetPassword(managedUser: ManagedUser) {
@@ -1403,10 +1495,7 @@ export function UserManagementContent() {
             >
               <div className="flex items-end justify-between gap-4 border-b border-[var(--line-soft)] px-6 py-5 max-[620px]:flex-col max-[620px]:items-start">
                 <div>
-                  <p className="mb-2 text-[10px] font-extrabold tracking-[0.16em] text-[var(--text-muted)] uppercase">
-                    DIRETÓRIO DO AMBIENTE
-                  </p>
-                  <h2 className="m-0 text-[21px] font-bold tracking-[-0.05em]">
+                  <h2 className="m-0 text-xl font-semibold">
                     Usuários cadastrados
                   </h2>
                 </div>
@@ -1435,7 +1524,7 @@ export function UserManagementContent() {
                 <div className="users-directory-container">
                   <table className="users-directory-table w-full border-collapse text-left">
                     <thead>
-                      <tr className="border-b border-[var(--line-soft)] text-[9px] font-extrabold tracking-[0.14em] text-[var(--text-muted)] uppercase">
+                      <tr className="border-b border-[var(--line-soft)] text-[var(--text-muted)]">
                         <th scope="col" className="px-6 py-3 font-extrabold">
                           Pessoa
                         </th>
@@ -1443,7 +1532,7 @@ export function UserManagementContent() {
                           Workspace
                         </th>
                         <th scope="col" className="px-4 py-3 font-extrabold">
-                          Nível
+                          Cargo
                         </th>
                         <th scope="col" className="px-4 py-3 font-extrabold">
                           Acesso
@@ -1511,7 +1600,7 @@ export function UserManagementContent() {
                                 )}
                               </div>
                             </td>
-                            <td data-label="Nível" className="px-4 py-4">
+                            <td data-label="Cargo" className="px-4 py-4">
                               <div className="grid gap-1.5">
                                 {managedUser.workspaceMemberships.length ? (
                                   managedUser.workspaceMemberships.map(
@@ -1520,10 +1609,7 @@ export function UserManagementContent() {
                                         className="grid gap-1"
                                         key={`${managedUser.id}-${membership.workspaceId}-role`}
                                       >
-                                        <span
-                                          className="users-directory-badge"
-                                          data-tone="info"
-                                        >
+                                        <span className="font-medium">
                                           {roleLabel(membership.role)}
                                         </span>
                                         {membership.excludeFromStatistics ? (
@@ -1562,23 +1648,40 @@ export function UserManagementContent() {
                               data-label="Criado em"
                               className="px-4 py-4 text-[10px] text-[var(--text-muted)]"
                             >
-                              {formatDate(managedUser.createdAt)}
+                              <time dateTime={managedUser.createdAt}>
+                                {formatDate(managedUser.createdAt)}
+                              </time>
                             </td>
                             <td
                               data-label="Último acesso"
                               className="px-6 py-4 text-right text-[10px] text-[var(--text-muted)]"
                             >
-                              {formatDate(managedUser.lastSignInAt)}
+                              {managedUser.lastSignInAt ? (
+                                <time dateTime={managedUser.lastSignInAt}>
+                                  {formatDate(managedUser.lastSignInAt)}
+                                </time>
+                              ) : (
+                                "Ainda não acessou"
+                              )}
                             </td>
                             <td
                               data-label="Ações"
                               className="px-6 py-4 text-right"
                             >
-                              {canManageTarget(managedUser) ? (
+                              {canManageTarget(managedUser) ||
+                              editableMemberships(managedUser).length > 0 ? (
                                 <Menu.Root modal={false}>
                                   <Menu.Trigger
                                     className="users-actions-trigger"
                                     aria-label={`Ações de ${managedUser.name || managedUser.email}`}
+                                    onClick={(event) => {
+                                      roleTriggerRef.current =
+                                        event.currentTarget;
+                                    }}
+                                    onFocus={(event) => {
+                                      roleTriggerRef.current =
+                                        event.currentTarget;
+                                    }}
                                     disabled={actionLoading}
                                   >
                                     <MoreHorizontal
@@ -1593,64 +1696,102 @@ export function UserManagementContent() {
                                       className="z-50"
                                     >
                                       <Menu.Popup className="users-actions-menu">
-                                        {managedUser.emailConfirmed ? (
+                                        {editableMemberships(managedUser)
+                                          .length > 0 && (
                                           <Menu.Item
                                             className="users-actions-item"
-                                            disabled={actionLoading}
-                                            onClick={() =>
-                                              openResetPassword(managedUser)
-                                            }
+                                            onClick={() => {
+                                              const memberships =
+                                                editableMemberships(
+                                                  managedUser,
+                                                );
+                                              const membership =
+                                                memberships.find(
+                                                  (entry) =>
+                                                    entry.workspaceId ===
+                                                    readActiveWorkspaceId(),
+                                                ) ?? memberships[0];
+                                              if (!membership) return;
+                                              setRoleWorkspaceId(
+                                                membership.workspaceId,
+                                              );
+                                              setDraftRole(membership.role);
+                                              setRoleError("");
+                                              setNotice(null);
+                                              setRoleTarget(managedUser);
+                                            }}
                                           >
-                                            <Icon name="settings" size={16} />{" "}
-                                            Redefinir senha
+                                            Editar cargo
                                           </Menu.Item>
-                                        ) : (
+                                        )}
+                                        {canManageTarget(managedUser) && (
                                           <>
+                                            {managedUser.emailConfirmed ? (
+                                              <Menu.Item
+                                                className="users-actions-item"
+                                                disabled={actionLoading}
+                                                onClick={() =>
+                                                  openResetPassword(managedUser)
+                                                }
+                                              >
+                                                <Icon
+                                                  name="settings"
+                                                  size={16}
+                                                />{" "}
+                                                Redefinir senha
+                                              </Menu.Item>
+                                            ) : (
+                                              <>
+                                                <Menu.Item
+                                                  className="users-actions-item"
+                                                  disabled={actionLoading}
+                                                  onClick={() =>
+                                                    void handleResendInvite(
+                                                      managedUser,
+                                                    )
+                                                  }
+                                                >
+                                                  <Icon
+                                                    name="arrow"
+                                                    size={16}
+                                                  />{" "}
+                                                  Reenviar convite
+                                                </Menu.Item>
+                                              </>
+                                            )}
+                                            {(!managedUser.emailConfirmed ||
+                                              managedUser.passwordRotationRequired) && (
+                                              <Menu.Item
+                                                className="users-actions-item"
+                                                disabled={actionLoading}
+                                                onClick={() =>
+                                                  void handleResendInvite(
+                                                    managedUser,
+                                                    "link",
+                                                  )
+                                                }
+                                              >
+                                                <Icon name="plus" size={16} />{" "}
+                                                Gerar link privado
+                                              </Menu.Item>
+                                            )}
+                                            <Menu.Separator className="users-actions-separator" />
                                             <Menu.Item
                                               className="users-actions-item"
+                                              data-action="delete"
                                               disabled={actionLoading}
-                                              onClick={() =>
-                                                void handleResendInvite(
-                                                  managedUser,
-                                                )
-                                              }
+                                              onClick={() => {
+                                                setDeleteTarget(managedUser);
+                                                setDeleteConfirmation("");
+                                                setError(null);
+                                                setNotice(null);
+                                              }}
                                             >
-                                              <Icon name="arrow" size={16} />{" "}
-                                              Reenviar convite
+                                              <Icon name="close" size={16} />{" "}
+                                              Excluir usuário
                                             </Menu.Item>
                                           </>
                                         )}
-                                        {(!managedUser.emailConfirmed ||
-                                          managedUser.passwordRotationRequired) && (
-                                          <Menu.Item
-                                            className="users-actions-item"
-                                            disabled={actionLoading}
-                                            onClick={() =>
-                                              void handleResendInvite(
-                                                managedUser,
-                                                "link",
-                                              )
-                                            }
-                                          >
-                                            <Icon name="plus" size={16} /> Gerar
-                                            link privado
-                                          </Menu.Item>
-                                        )}
-                                        <Menu.Separator className="users-actions-separator" />
-                                        <Menu.Item
-                                          className="users-actions-item"
-                                          data-action="delete"
-                                          disabled={actionLoading}
-                                          onClick={() => {
-                                            setDeleteTarget(managedUser);
-                                            setDeleteConfirmation("");
-                                            setError(null);
-                                            setNotice(null);
-                                          }}
-                                        >
-                                          <Icon name="close" size={16} />{" "}
-                                          Excluir usuário
-                                        </Menu.Item>
                                       </Menu.Popup>
                                     </Menu.Positioner>
                                   </Menu.Portal>
@@ -1710,6 +1851,111 @@ export function UserManagementContent() {
           </>
         )}
       </div>
+
+      <Dialog.Root
+        open={Boolean(roleTarget)}
+        onOpenChange={(open) => {
+          if (!open && !savingRole) setRoleTarget(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop className="users-role-backdrop" />
+          <Dialog.Popup
+            className="users-dialog users-role-dialog"
+            finalFocus={roleTriggerRef}
+          >
+            <Dialog.Title className="m-0 text-xl font-semibold">
+              Editar cargo
+            </Dialog.Title>
+            <Dialog.Description className="mt-1 mb-0 text-sm">
+              {roleTarget?.name || roleTarget?.email}
+            </Dialog.Description>
+            <form
+              className="mt-5 grid gap-4"
+              onSubmit={(event) => void saveRole(event)}
+            >
+              {roleMemberships.length > 1 ? (
+                <label className="grid gap-1 text-sm">
+                  Workspace
+                  <select
+                    value={roleWorkspaceId}
+                    disabled={savingRole}
+                    onChange={(event) => {
+                      const membership = roleMemberships.find(
+                        (entry) => entry.workspaceId === event.target.value,
+                      );
+                      if (!membership) return;
+                      setRoleWorkspaceId(membership.workspaceId);
+                      setDraftRole(membership.role);
+                      setRoleError("");
+                    }}
+                  >
+                    {roleMemberships.map((membership) => (
+                      <option
+                        key={membership.workspaceId}
+                        value={membership.workspaceId}
+                      >
+                        {membership.workspaceName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="m-0 text-sm">
+                  Workspace: {roleMembership?.workspaceName}
+                </p>
+              )}
+              <label className="grid gap-1 text-sm">
+                Cargo
+                <select
+                  value={draftRole}
+                  disabled={savingRole}
+                  aria-describedby="role-permissions"
+                  onChange={(event) => {
+                    setDraftRole(event.target.value as WorkspaceRole);
+                    setRoleError("");
+                  }}
+                >
+                  {availableRoleOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p id="role-permissions" className="m-0 text-sm">
+                {draftRole === "viewer"
+                  ? "Vê todas as empresas deste workspace. Não pode editá-las."
+                  : `Vê todas as empresas deste workspace. ${roleOptions.find((option) => option.value === draftRole)?.description ?? ""}.`}
+              </p>
+              {roleError && (
+                <p className="m-0 text-sm" role="alert">
+                  {roleError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Dialog.Close
+                  className="users-role-button"
+                  disabled={savingRole}
+                >
+                  Cancelar
+                </Dialog.Close>
+                <button
+                  className="users-role-button"
+                  type="submit"
+                  disabled={
+                    savingRole ||
+                    !roleMembership ||
+                    draftRole === roleMembership.role
+                  }
+                >
+                  {savingRole ? "Salvando…" : "Salvar cargo"}
+                </button>
+              </div>
+            </form>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {resetTarget && (
         <div

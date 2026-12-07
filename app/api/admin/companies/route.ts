@@ -193,7 +193,7 @@ async function requireAdmin(request: NextRequest) {
   return { client, error: null, user: data.user };
 }
 
-async function requireCompaniesAccess(request: NextRequest) {
+async function requireCompaniesAccess(request: NextRequest, readOnly = false) {
   const authorization = request.headers.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) {
@@ -243,12 +243,13 @@ async function requireCompaniesAccess(request: NextRequest) {
     };
   }
 
-  const { data: memberships, error: membershipError } = await authClient
+  const membershipQuery = authClient
     .from("pierphish_workspace_members")
-    .select("workspace_id")
+    .select("workspace_id,role")
     .eq("user_id", data.user.id)
-    .eq("status", "active")
-    .in("role", ["owner", "admin"]);
+    .eq("status", "active");
+  if (!readOnly) membershipQuery.in("role", ["owner", "admin"]);
+  const { data: memberships, error: membershipError } = await membershipQuery;
 
   if (membershipError) {
     return {
@@ -272,7 +273,9 @@ async function requireCompaniesAccess(request: NextRequest) {
     return {
       client: null,
       error: responseError(
-        "Você não tem permissão para administrar empresas neste workspace.",
+        readOnly
+          ? "Você não possui acesso a um workspace."
+          : "Você não tem permissão para administrar empresas neste workspace.",
         403,
       ),
       managedWorkspaceIds,
@@ -286,6 +289,11 @@ async function requireCompaniesAccess(request: NextRequest) {
     error: null,
     managedWorkspaceIds,
     user: data.user,
+    companyEditorIds: new Set(
+      (memberships ?? [])
+        .filter(({ role }) => role === "owner" || role === "admin")
+        .map(({ workspace_id }) => String(workspace_id)),
+    ),
   };
 }
 
@@ -330,7 +338,7 @@ function safeWorkspace(row: Record<string, unknown>) {
   };
 }
 
-function safeCompany(row: Record<string, unknown>) {
+function safeCompany(row: Record<string, unknown>, showConnection = true) {
   const last4 = String(row.client_secret_last4 ?? "");
   const databaseWorkspaceId = String(row.workspace_id);
   return {
@@ -341,9 +349,9 @@ function safeCompany(row: Record<string, unknown>) {
         : databaseWorkspaceId,
     name: String(row.name ?? "Cliente sem nome"),
     description: String(row.description ?? ""),
-    clientId: String(row.client_id ?? ""),
-    clientSecretLast4: last4,
-    hasClientSecret: Boolean(row.client_secret_ciphertext),
+    clientId: showConnection ? String(row.client_id ?? "") : "",
+    clientSecretLast4: showConnection ? last4 : "",
+    hasClientSecret: showConnection && Boolean(row.client_secret_ciphertext),
     logoUrl: isLocalImage(row.logo_url) ? row.logo_url : null,
     emailProvider: ["google_workspace", "microsoft_exchange", "other"].includes(
       String(row.email_provider),
@@ -402,7 +410,10 @@ async function restoreCompanyReferences(
 }
 
 export async function GET(request: NextRequest) {
-  const access = await requireCompaniesAccess(request);
+  const access = await requireCompaniesAccess(
+    request,
+    request.nextUrl.searchParams.get("view") === "directory",
+  );
   const { client, error, managedWorkspaceIds, user } = access;
   if (error || !client || !user) return error;
 
@@ -436,7 +447,11 @@ export async function GET(request: NextRequest) {
       safeWorkspace(row as Record<string, unknown>),
     ),
     companies: (companyResult.data ?? []).map((row) =>
-      safeCompany(row as Record<string, unknown>),
+      safeCompany(
+        row as Record<string, unknown>,
+        managedWorkspaceIds === null ||
+          Boolean(access.companyEditorIds?.has(String(row.workspace_id))),
+      ),
     ),
   });
 }

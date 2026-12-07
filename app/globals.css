@@ -17002,8 +17002,8 @@ html[data-theme="dark"] .users-actions-menu {
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--users-info) 14%, var(--surface));
-  color: var(--users-info);
+  background: var(--surface-soft);
+  color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
 }
@@ -17029,6 +17029,10 @@ html[data-theme="dark"] .users-actions-menu {
 .users-directory-table td {
   overflow-wrap: anywhere;
   font-size: 12px;
+}
+.users-directory-table time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .users-directory-table td:first-child p:first-child {
   color: var(--ink);
@@ -17151,6 +17155,45 @@ html[data-theme="dark"] .users-actions-menu {
 }
 .users-dialog p {
   color: var(--text-muted);
+}
+.users-role-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--dialog-backdrop);
+}
+.users-role-dialog {
+  position: fixed;
+  z-index: 101;
+  top: 50%;
+  left: 50%;
+  width: min(400px, calc(100% - 32px));
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+.users-role-dialog select,
+.users-role-button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+.users-role-dialog select:focus-visible,
+.users-role-button:focus-visible {
+  background: var(--surface-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.users-role-dialog select {
+  appearance: auto;
+}
+.users-role-button:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 @media (max-width: 1280px) {
   .users-directory-table thead {
