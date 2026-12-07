@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Protótipo do fluxo de Campanhas — 2026-12-07
+
+- Protótipo navegável em `.design/campanhas-prototipo/` com lista, filtros, detalhe de campanha, materiais, configuração e revisão em quatro etapas. Todos os dados são fictícios. O protótipo roda no navegador e não utiliza APIs de envio.
+- Validação no Chrome em 1440 e 390 px. Conferidos filtro, retorno à lista, detalhe, perfil, conexão, preservação de dados entre etapas e confirmação da revisão. Quatro capturas em `.design/screens/` e registro em `RELATORIO.md`.
+- Próximo passo: validar o fluxo com o usuário antes da integração com as telas existentes. Tema escuro, histórico real e permissões ainda não foram conferidos neste protótipo.
+
 ### Empresas na Visão geral e permissões no diálogo — 2026-12-07
 
 - O filtro Empresas da Visão geral agora consulta as empresas ativas do workspace por uma rota de leitura para membros ativos. A resposta inclui apenas dados do filtro, sem credenciais. Trocar de workspace cancela a consulta anterior.

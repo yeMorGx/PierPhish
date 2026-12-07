@@ -50,3 +50,21 @@ A correção mantém o visual do PierSec, com superfícies neutras, bordas finas
 - [Diálogo no celular, 390 px](.design/screens/editar-permissoes-modal-390.png)
 
 Foram conferidos os controles do diálogo no Chrome local, incluindo a ativação de **Salvar permissões** ao alterar uma opção. A nova consulta da Visão geral ainda precisa ser conferida no site publicado com uma conta de membro.
+
+## Protótipo de Campanhas — 2026-12-07
+
+O protótipo faz da lista a entrada de Campanhas e reúne resultado, público, perfil e atividade no detalhe. Materiais agrupa grupos, modelos, páginas e perfis. Configuração apresenta Conexão e Laboratório. A revisão usa quatro etapas com dados fictícios e termina na própria demonstração. O protótipo é estático, com tema claro e sem integração com a aplicação publicada.
+
+O ponto de destaque é o resultado do envio. O exemplo de falha distingue aceitação pelo servidor, falhas e pendências, informa a causa registrada e abre o perfil de envio. O exemplo de histórico incompleto sinaliza a ausência da informação. No celular, o resultado e os dados da campanha vêm antes da atividade.
+
+A interface usa uma cor de acento, tokens de cor, bordas finas, superfícies neutras e foco por fundo e sublinhado. O contraste calculado do texto secundário é superior a 4,5:1 sobre as superfícies claras. As telas alternam tabela, formulário e detalhe conforme a tarefa. Os exemplos estão identificados como demonstração.
+
+Validação no Chrome local em 1440 e 390 px. O roteiro conferiu filtro de estado, navegação de volta com filtro preservado, detalhe da falha, abertura do perfil, configuração, quatro etapas, preservação do nome e bloqueio da conclusão antes da revisão. O roteiro verificou ausência de rolagem horizontal nas telas capturadas. As etapas e os materiais representam escolhas fixas da demonstração. Integração com dados reais, permissões e tema escuro ficam para a etapa de produção.
+
+- [Abrir o protótipo](.design/campanhas-prototipo/index.html)
+- [Lista no desktop](.design/screens/campanhas-prototipo-lista-desktop.png)
+- [Detalhe no desktop](.design/screens/campanhas-prototipo-detalhe-desktop.png)
+- [Detalhe no celular](.design/screens/campanhas-prototipo-detalhe-celular.png)
+- [Revisão no celular](.design/screens/campanhas-prototipo-revisao-celular.png)
+
+Direção baseada no [Unslop, de Damir Sokolovsky](https://github.com/heydamir/unslop) (CC BY 4.0).
