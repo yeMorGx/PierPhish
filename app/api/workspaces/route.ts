@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { persistedPrimaryWorkspaceId } from "@/lib/company-data";
 import { identifyAikidoUser, requireMfa } from "@/lib/server-auth";
+import { workspaceMemberPermissions } from "@/lib/server-workspace-permissions";
+import { workspacePermissions } from "@/lib/workspace-permissions";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -124,12 +126,18 @@ export async function GET(request: NextRequest) {
       .map((item) => [item.workspace_id, item.role]),
   );
 
-  return NextResponse.json({
-    workspaces: (workspaceRows ?? []).map((row) =>
-      safeWorkspace(
-        row as Record<string, unknown>,
-        roleByWorkspace.get(String(row.id)) ?? (admin ? "owner" : "viewer"),
-      ),
-    ),
-  });
+  const workspaces = await Promise.all(
+    (workspaceRows ?? []).map(async (row) => {
+      const role =
+        roleByWorkspace.get(String(row.id)) ?? (admin ? "owner" : "viewer");
+      const result = admin
+        ? { permissions: [...workspacePermissions], error: null }
+        : await workspaceMemberPermissions(client, String(row.id), null, role);
+      return { ...safeWorkspace(row, role), permissions: result.permissions };
+    }),
+  );
+  return NextResponse.json(
+    { workspaces },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }

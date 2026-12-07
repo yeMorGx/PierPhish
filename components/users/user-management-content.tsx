@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { Dialog } from "@base-ui/react/dialog";
@@ -23,12 +30,25 @@ import {
 } from "@/lib/company-data";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
+import {
+  defaultWorkspaceRoles,
+  readDemoRoles,
+  WorkspaceRolesPanel,
+  workspaceRolesUrl,
+} from "./workspace-roles-panel";
+import {
+  permissionGroups,
+  type WorkspaceAccessRole,
+  type WorkspacePermission,
+} from "@/lib/workspace-permissions";
 
 type WorkspaceMembership = {
   workspaceId: string;
   workspaceName: string;
   environment: WorkspaceEnvironment;
   role: WorkspaceRole;
+  roleKey?: string;
+  roleName?: string;
   excludeFromStatistics: boolean;
 };
 
@@ -49,6 +69,7 @@ type WorkspaceOption = {
   name: string;
   environment: WorkspaceEnvironment;
   role?: WorkspaceRole;
+  permissions?: WorkspacePermission[];
 };
 
 const managedUserColumn = createColumnHelper<ManagedUser>();
@@ -194,7 +215,7 @@ export function UserManagementContent() {
   const searchParams = useSearchParams();
   const requestedWorkspaceId = searchParams.get("workspace") ?? "";
   const [activePanel, setActivePanel] = useState<
-    "directory" | "create" | "invite"
+    "directory" | "create" | "invite" | "roles"
   >("directory");
   const [delivery, setDelivery] = useState<"email" | "link">("link");
   const [inviteRecipient, setInviteRecipient] = useState("");
@@ -252,7 +273,13 @@ export function UserManagementContent() {
   const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
   const [roleTarget, setRoleTarget] = useState<ManagedUser | null>(null);
   const [roleWorkspaceId, setRoleWorkspaceId] = useState("");
-  const [draftRole, setDraftRole] = useState<WorkspaceRole>("viewer");
+  const [draftRole, setDraftRole] = useState("viewer");
+  const [assignmentRoles, setAssignmentRoles] = useState<WorkspaceAccessRole[]>(
+    [],
+  );
+  const [loadingAssignmentRoles, setLoadingAssignmentRoles] = useState(false);
+  const [legacyAssignment, setLegacyAssignment] = useState(false);
+  const [rolesWorkspaceId, setRolesWorkspaceId] = useState("");
   const [roleError, setRoleError] = useState("");
   const [savingRole, setSavingRole] = useState(false);
   const roleTriggerRef = useRef<HTMLElement>(null);
@@ -264,12 +291,37 @@ export function UserManagementContent() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
 
   const globalAdminAccess = isGlobalAdminUser(user);
-  const adminAccess =
+  const legacyAdminAccess =
     !isSupabaseConfigured ||
     globalAdminAccess ||
     workspaceOptions.some(
       (workspace) => workspace.role === "owner" || workspace.role === "admin",
     );
+  const directoryAccess =
+    legacyAdminAccess ||
+    workspaceOptions.some((workspace) =>
+      workspace.permissions?.includes("users.assign"),
+    );
+  const inviteAccess =
+    globalAdminAccess ||
+    workspaceOptions.some((workspace) =>
+      workspace.permissions?.includes("users.invite"),
+    );
+  const adminAccess = directoryAccess || inviteAccess;
+  const roleWorkspaces = workspaceOptions.filter(
+    (workspace) => globalAdminAccess || workspace.role === "owner",
+  );
+  const selectedRoleWorkspace =
+    roleWorkspaces.find(({ id }) => id === rolesWorkspaceId) ??
+    roleWorkspaces.find(({ id }) => id === readActiveWorkspaceId()) ??
+    roleWorkspaces[0];
+
+  useEffect(() => {
+    if (!directoryAccess && inviteAccess && activePanel === "directory")
+      setActivePanel("invite");
+    if (!inviteAccess && (activePanel === "invite" || activePanel === "create"))
+      setActivePanel("directory");
+  }, [directoryAccess, inviteAccess, activePanel]);
   const availableRoleOptions = globalAdminAccess
     ? roleOptions
     : roleOptions.filter((option) => option.value !== "owner");
@@ -356,17 +408,17 @@ export function UserManagementContent() {
   }, [ready]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !adminAccess || !ready) return;
+    if (!isSupabaseConfigured || !directoryAccess || !ready) return;
     void loadUsers();
     // A atualização só precisa acontecer quando a sessão e o workspace estiverem prontos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adminAccess, ready]);
+  }, [directoryAccess, ready]);
 
-  async function getAccessToken() {
+  const getAccessToken = useCallback(async () => {
     if (!supabase) return null;
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
-  }
+  }, []);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -701,7 +753,7 @@ export function UserManagementContent() {
   }
 
   function canManageTarget(managedUser: ManagedUser) {
-    if (!adminAccess || managedUser.id === user?.id) return false;
+    if (!legacyAdminAccess || managedUser.id === user?.id) return false;
     if (managedUser.isGlobalAdmin && !globalAdminAccess) return false;
     if (globalAdminAccess || !isSupabaseConfigured) return true;
     const managedWorkspaceIds = new Set(
@@ -732,14 +784,18 @@ export function UserManagementContent() {
 
   function editableMemberships(managedUser: ManagedUser) {
     if (managedUser.id === user?.id || managedUser.isGlobalAdmin) return [];
-    if (globalAdminAccess) return managedUser.workspaceMemberships;
+    if (globalAdminAccess)
+      return managedUser.workspaceMemberships.filter(
+        ({ role }) => role !== "owner",
+      );
     return managedUser.workspaceMemberships.filter(
       (membership) =>
         membership.role !== "owner" &&
         workspaceOptions.some(
           (workspace) =>
             workspace.id === membership.workspaceId &&
-            workspace.role === "owner",
+            (workspace.role === "owner" ||
+              workspace.permissions?.includes("users.assign")),
         ),
     );
   }
@@ -748,6 +804,80 @@ export function UserManagementContent() {
   const roleMembership = roleMemberships.find(
     (membership) => membership.workspaceId === roleWorkspaceId,
   );
+  const currentRoleKey = roleMembership?.roleKey ?? roleMembership?.role;
+  const actorWorkspace = workspaceOptions.find(
+    ({ id }) => id === roleWorkspaceId,
+  );
+  const actorPermissions = actorWorkspace?.permissions ?? [];
+  const canManageAssignment =
+    globalAdminAccess || actorWorkspace?.role === "owner";
+  const pickedRole = assignmentRoles.find(({ key }) => key === draftRole);
+  const selectableRoles = assignmentRoles.filter(
+    (role) =>
+      role.key === currentRoleKey ||
+      (role.key !== "owner" &&
+        (canManageAssignment ||
+          (role.key.startsWith("custom:") &&
+            role.permissions.every((permission) =>
+              actorPermissions.includes(permission),
+            )))),
+  );
+
+  useEffect(() => {
+    if (!roleTarget || !roleWorkspaceId) return;
+    const controller = new AbortController();
+    setAssignmentRoles([]);
+    setLoadingAssignmentRoles(true);
+    setLegacyAssignment(false);
+    const load = async () => {
+      try {
+        if (!isSupabaseConfigured) {
+          setAssignmentRoles(readDemoRoles(roleWorkspaceId));
+          return;
+        }
+        const token = await getAccessToken();
+        if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await fetch(workspaceRolesUrl(roleWorkspaceId), {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const body = (await response.json()) as {
+          roles?: WorkspaceAccessRole[];
+          error?: string;
+        };
+        if (controller.signal.aborted) return;
+        if (
+          response.status === 503 &&
+          canManageAssignment &&
+          !currentRoleKey?.startsWith("custom:")
+        ) {
+          setLegacyAssignment(true);
+          setAssignmentRoles(defaultWorkspaceRoles);
+        } else if (response.ok && body.roles) {
+          setAssignmentRoles(body.roles);
+        } else {
+          throw new Error(body.error ?? "Não foi possível carregar os cargos.");
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted)
+          setRoleError(
+            cause instanceof Error
+              ? cause.message
+              : "Não foi possível carregar os cargos.",
+          );
+      } finally {
+        if (!controller.signal.aborted) setLoadingAssignmentRoles(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [
+    roleTarget,
+    roleWorkspaceId,
+    canManageAssignment,
+    currentRoleKey,
+    getAccessToken,
+  ]);
 
   async function saveRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -755,7 +885,9 @@ export function UserManagementContent() {
       !roleTarget ||
       !roleMembership ||
       savingRole ||
-      draftRole === roleMembership.role
+      draftRole === currentRoleKey ||
+      !pickedRole ||
+      !selectableRoles.includes(pickedRole)
     )
       return;
     const userId = roleTarget.id;
@@ -766,19 +898,28 @@ export function UserManagementContent() {
       if (isSupabaseConfigured) {
         const token = await getAccessToken();
         if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
-        const response = await fetch("/api/admin/users", {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+        const response = await fetch(
+          legacyAssignment
+            ? "/api/admin/users"
+            : workspaceRolesUrl(workspaceId),
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(
+              legacyAssignment
+                ? {
+                    action: "update-membership",
+                    userId,
+                    workspaceId,
+                    role: draftRole,
+                  }
+                : { userId, key: draftRole, currentKey: currentRoleKey },
+            ),
           },
-          body: JSON.stringify({
-            action: "update-membership",
-            userId,
-            workspaceId,
-            role: draftRole,
-          }),
-        });
+        );
         if (!response.ok) {
           const body = (await response.json().catch(() => null)) as {
             error?: string;
@@ -795,7 +936,14 @@ export function UserManagementContent() {
                 workspaceMemberships: person.workspaceMemberships.map(
                   (membership) =>
                     membership.workspaceId === workspaceId
-                      ? { ...membership, role: draftRole }
+                      ? {
+                          ...membership,
+                          role: draftRole.startsWith("custom:")
+                            ? "viewer"
+                            : (draftRole as WorkspaceRole),
+                          roleKey: draftRole,
+                          roleName: pickedRole.name,
+                        }
                       : membership,
                 ),
               },
@@ -1046,18 +1194,81 @@ export function UserManagementContent() {
                   { id: "directory", label: "Diretório" },
                   { id: "create", label: "Criar acesso" },
                   { id: "invite", label: "Vincular conta existente" },
+                  { id: "roles", label: "Cargos" },
                 ] as const
-              ).map((panel) => (
-                <button
-                  type="button"
-                  key={panel.id}
-                  aria-current={activePanel === panel.id ? "page" : undefined}
-                  onClick={() => setActivePanel(panel.id)}
-                >
-                  {panel.label}
-                </button>
-              ))}
+              )
+                .filter(({ id }) =>
+                  id === "roles"
+                    ? Boolean(selectedRoleWorkspace)
+                    : id === "directory"
+                      ? directoryAccess
+                      : inviteAccess,
+                )
+                .map((panel) => (
+                  <button
+                    type="button"
+                    key={panel.id}
+                    aria-current={activePanel === panel.id ? "page" : undefined}
+                    onClick={() => setActivePanel(panel.id)}
+                  >
+                    {panel.label}
+                  </button>
+                ))}
             </nav>
+            {activePanel === "roles" && selectedRoleWorkspace && (
+              <section className="surface-card users-roles-section">
+                <h2>Cargos</h2>
+                {roleWorkspaces.length > 1 && (
+                  <label className="users-roles-scope">
+                    Workspace
+                    <select
+                      value={selectedRoleWorkspace.id}
+                      onChange={(event) =>
+                        setRolesWorkspaceId(event.target.value)
+                      }
+                    >
+                      {roleWorkspaces.map((workspace) => (
+                        <option key={workspace.id} value={workspace.id}>
+                          {workspace.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <WorkspaceRolesPanel
+                  key={selectedRoleWorkspace.id}
+                  workspaceId={selectedRoleWorkspace.id}
+                  localMode={!isSupabaseConfigured}
+                  getAccessToken={getAccessToken}
+                  onSaved={() => {
+                    if (isSupabaseConfigured) {
+                      void loadUsers();
+                      return;
+                    }
+                    const configured = readDemoRoles(selectedRoleWorkspace.id);
+                    persistDemoUsers(
+                      users.map((person) => ({
+                        ...person,
+                        workspaceMemberships: person.workspaceMemberships.map(
+                          (membership) => {
+                            if (
+                              membership.workspaceId !==
+                              selectedRoleWorkspace.id
+                            )
+                              return membership;
+                            const roleName = configured.find(
+                              ({ key }) =>
+                                key === (membership.roleKey ?? membership.role),
+                            )?.name;
+                            return { ...membership, roleName };
+                          },
+                        ),
+                      })),
+                    );
+                  }}
+                />
+              </section>
+            )}
             <section
               className="grid grid-cols-[minmax(0,1.2fr)_minmax(270px,0.8fr)] gap-[var(--cards-gap)] max-[860px]:grid-cols-1"
               data-tour="users-form"
@@ -1610,7 +1821,8 @@ export function UserManagementContent() {
                                         key={`${managedUser.id}-${membership.workspaceId}-role`}
                                       >
                                         <span className="font-medium">
-                                          {roleLabel(membership.role)}
+                                          {membership.roleName ??
+                                            roleLabel(membership.role)}
                                         </span>
                                         {membership.excludeFromStatistics ? (
                                           <span className="inline-flex w-fit rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-[9px] font-bold text-[var(--text-muted)]">
@@ -1715,7 +1927,10 @@ export function UserManagementContent() {
                                               setRoleWorkspaceId(
                                                 membership.workspaceId,
                                               );
-                                              setDraftRole(membership.role);
+                                              setDraftRole(
+                                                membership.roleKey ??
+                                                  membership.role,
+                                              );
                                               setRoleError("");
                                               setNotice(null);
                                               setRoleTarget(managedUser);
@@ -1886,7 +2101,7 @@ export function UserManagementContent() {
                       );
                       if (!membership) return;
                       setRoleWorkspaceId(membership.workspaceId);
-                      setDraftRole(membership.role);
+                      setDraftRole(membership.roleKey ?? membership.role);
                       setRoleError("");
                     }}
                   >
@@ -1909,25 +2124,55 @@ export function UserManagementContent() {
                 Cargo
                 <select
                   value={draftRole}
-                  disabled={savingRole}
+                  disabled={
+                    savingRole ||
+                    loadingAssignmentRoles ||
+                    !assignmentRoles.length
+                  }
                   aria-describedby="role-permissions"
                   onChange={(event) => {
-                    setDraftRole(event.target.value as WorkspaceRole);
+                    setDraftRole(event.target.value);
                     setRoleError("");
                   }}
                 >
-                  {availableRoleOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
+                  {!assignmentRoles.length && (
+                    <option value={draftRole}>
+                      {roleMembership?.roleName ??
+                        (roleMembership ? roleLabel(roleMembership.role) : "")}
+                    </option>
+                  )}
+                  {selectableRoles.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.name}
                     </option>
                   ))}
                 </select>
               </label>
-              <p id="role-permissions" className="m-0 text-sm">
-                {draftRole === "viewer"
-                  ? "Vê todas as empresas deste workspace. Não pode editá-las."
-                  : `Vê todas as empresas deste workspace. ${roleOptions.find((option) => option.value === draftRole)?.description ?? ""}.`}
-              </p>
+              <div
+                id="role-permissions"
+                className="grid gap-2 text-sm"
+                aria-live="polite"
+              >
+                {loadingAssignmentRoles ? (
+                  <p className="m-0">Carregando permissões…</p>
+                ) : (
+                  pickedRole &&
+                  permissionGroups.map(({ label, permissions }) => {
+                    const labels = permissions
+                      .filter(([key]) => pickedRole.permissions.includes(key))
+                      .map(([, title]) => title);
+                    return (
+                      <p className="m-0" key={label}>
+                        <strong>{label}</strong>
+                        <br />
+                        {labels.length
+                          ? labels.join(", ")
+                          : "Nenhuma permissão neste grupo"}
+                      </p>
+                    );
+                  })
+                )}
+              </div>
               {roleError && (
                 <p className="m-0 text-sm" role="alert">
                   {roleError}
@@ -1946,7 +2191,8 @@ export function UserManagementContent() {
                   disabled={
                     savingRole ||
                     !roleMembership ||
-                    draftRole === roleMembership.role
+                    draftRole === currentRoleKey ||
+                    !pickedRole
                   }
                 >
                   {savingRole ? "Salvando…" : "Salvar cargo"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type DragEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
   Dialog,
@@ -32,6 +32,27 @@ type ExportCanvaButtonProps = {
   totals: CampaignExportTotals;
 };
 
+async function canExport(
+  workspaceId: string,
+  token: string,
+  signal?: AbortSignal,
+) {
+  const response = await fetch("/api/workspaces", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+    cache: "no-store",
+  });
+  if (!response.ok) return false;
+  const body = (await response.json()) as {
+    workspaces?: Array<{ id: string; permissions?: string[] }>;
+  };
+  return Boolean(
+    body.workspaces
+      ?.find(({ id }) => id === workspaceId)
+      ?.permissions?.includes("reports.export"),
+  );
+}
+
 function fallbackFilename(title: string) {
   const slug = title
     .normalize("NFD")
@@ -52,7 +73,8 @@ export function ExportCanvaButton({
   campaigns,
   totals,
 }: ExportCanvaButtonProps) {
-  const { session, user } = useAuth();
+  const { session } = useAuth();
+  const [allowedScope, setAllowedScope] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [templateFile, setTemplateFile] = useState<File | null>(null);
@@ -63,6 +85,19 @@ export function ExportCanvaButton({
   const [checkingTemplate, setCheckingTemplate] = useState(false);
   const [draggingTemplate, setDraggingTemplate] = useState(false);
   const exceedsCampaignLimit = campaignCount > MAX_EXPORT_CAMPAIGNS;
+  const token = session?.access_token;
+  const scope = `${workspaceId}:${session?.user.id ?? ""}`;
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    setAllowedScope("");
+    void canExport(workspaceId, token, controller.signal)
+      .then((allowed) => {
+        if (!controller.signal.aborted && allowed) setAllowedScope(scope);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token, workspaceId, scope]);
 
   async function selectTemplate(file: File | undefined) {
     if (!file) return;
@@ -168,7 +203,8 @@ export function ExportCanvaButton({
   }
 
   async function downloadCanvaTemplate() {
-    if (!templateFile || !templateScan?.recognized.length || loading) return;
+    if (!token || !templateFile || !templateScan?.recognized.length || loading)
+      return;
     if (exceedsCampaignLimit) {
       toast.error(
         `O limite é de ${MAX_EXPORT_CAMPAIGNS} campanhas por arquivo.`,
@@ -177,6 +213,9 @@ export function ExportCanvaButton({
     }
     setLoading(true);
     try {
+      if (!(await canExport(workspaceId, token))) {
+        throw new Error("Seu cargo não permite exportar apresentações.");
+      }
       const result = await fillCanvaTemplate(templateFile, {
         companyName,
         periodLabel,
@@ -211,8 +250,7 @@ export function ExportCanvaButton({
     }
   }
 
-  if (user?.email?.trim().toLowerCase() !== "gabriel.goes@piersec.com.br")
-    return null;
+  if (!token || allowedScope !== scope) return null;
 
   return (
     <>

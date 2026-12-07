@@ -1,5 +1,12 @@
 # Change log e passagem de contexto
 
+### Cargos configuráveis por workspace — 2026-12-07
+
+- A aba Usuários → Cargos permite editar as permissões de Administrador, Analista e Visualizador e criar cargos personalizados. Proprietário é protegido. A edição pelo diretório permite escolher um cargo e conferir o que ele pode ver e fazer.
+- O servidor aplica permissões separadas para consultar, cadastrar, editar e excluir empresas, ver dados de relatórios ou auditoria, exportar apresentações, convidar pessoas e atribuir cargos personalizados. A delegação de atribuição limita o cargo de destino às permissões do próprio operador. Configuração e atribuição são auditadas.
+- A migração `20261207150000_add_workspace_roles.sql` mantém os acessos existentes como base, vincula cargos personalizados ao workspace e aplica a leitura de dados de relatórios também na RLS. Sem alteração em regras de disparo, segredos ou infraestrutura.
+- Validações: TypeScript, Prettier, análise sintática SQL com pglast, `git diff --check` e revisão visual em Chrome a 1440 e 390 px com dados de demonstração. A migração não foi executada em banco local ou remoto. Próximo passo: aplicar a migração autorizada e conferir atribuição e permissões com contas controladas.
+
 ### Edição de cargo no diretório e consulta de empresas — 2026-12-07
 
 - Diretório de usuários inclui “Editar cargo” no menu da pessoa. O diálogo mostra o workspace, o cargo atual e a descrição da opção escolhida. A coluna Cargo acompanha o salvamento e usa texto simples, com datas compactas.

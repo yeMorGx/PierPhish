@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogScrollLock } from "@/components/ui/use-dialog-scroll-lock";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { useAuth } from "@/components/auth/auth-provider";
+import type { WorkspacePermission } from "@/lib/workspace-permissions";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Icon } from "@/components/ui/icon";
 import { WorkspaceManagePanel } from "@/components/workspace/workspace-switcher";
@@ -220,6 +221,9 @@ export function CompanyManagementContent() {
   const [accessLoading, setAccessLoading] = useState(isSupabaseConfigured);
   const [activeWorkspaceRole, setActiveWorkspaceRole] =
     useState<WorkspaceRole | null>(null);
+  const [workspacePermissions, setWorkspacePermissions] = useState<
+    WorkspacePermission[]
+  >([]);
   const [localMode, setLocalMode] = useState(!isSupabaseConfigured);
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CompanyRecord | null>(null);
@@ -235,9 +239,21 @@ export function CompanyManagementContent() {
     !isSupabaseConfigured ||
     isAdminUser(user) ||
     (selectedWorkspaceId === activeWorkspaceId &&
+      workspacePermissions.includes("companies.write"));
+  const canDeleteCompany =
+    !isSupabaseConfigured ||
+    isAdminUser(user) ||
+    (selectedWorkspaceId === activeWorkspaceId &&
+      workspacePermissions.includes("companies.delete"));
+  const canEditWorkspace =
+    !isSupabaseConfigured ||
+    isAdminUser(user) ||
+    (selectedWorkspaceId === activeWorkspaceId &&
       (activeWorkspaceRole === "owner" || activeWorkspaceRole === "admin"));
   const canViewCompanies =
-    !isSupabaseConfigured || isAdminUser(user) || activeWorkspaceRole !== null;
+    !isSupabaseConfigured ||
+    isAdminUser(user) ||
+    workspacePermissions.includes("companies.read");
   const selectedWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === selectedWorkspaceId),
     [selectedWorkspaceId, workspaces],
@@ -300,6 +316,7 @@ export function CompanyManagementContent() {
   useEffect(() => {
     if (!isSupabaseConfigured || !ready || !user || !supabase) {
       setActiveWorkspaceRole(null);
+      setWorkspacePermissions([]);
       setAccessLoading(false);
       return;
     }
@@ -312,6 +329,7 @@ export function CompanyManagementContent() {
       if (!accessToken) {
         if (!cancelled) {
           setActiveWorkspaceRole(null);
+          setWorkspacePermissions([]);
           setAccessLoading(false);
         }
         return;
@@ -321,17 +339,23 @@ export function CompanyManagementContent() {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const body = (await response.json().catch(() => ({}))) as {
-        workspaces?: Array<{ id: string; role?: WorkspaceRole }>;
+        workspaces?: Array<{
+          id: string;
+          role?: WorkspaceRole;
+          permissions?: WorkspacePermission[];
+        }>;
       };
       if (cancelled) return;
       const activeWorkspace = (body.workspaces ?? []).find(
         (workspace) => workspace.id === activeWorkspaceId,
       );
       setActiveWorkspaceRole(activeWorkspace?.role ?? null);
+      setWorkspacePermissions(activeWorkspace?.permissions ?? []);
       setAccessLoading(false);
     })().catch(() => {
       if (!cancelled) {
         setActiveWorkspaceRole(null);
+        setWorkspacePermissions([]);
         setAccessLoading(false);
       }
     });
@@ -708,18 +732,18 @@ export function CompanyManagementContent() {
               <>
                 <section
                   className="surface-card companies-workspace-hero"
-                  role={adminAccess ? "button" : undefined}
-                  tabIndex={adminAccess ? 0 : undefined}
-                  aria-haspopup={adminAccess ? "dialog" : undefined}
+                  role={canEditWorkspace ? "button" : undefined}
+                  tabIndex={canEditWorkspace ? 0 : undefined}
+                  aria-haspopup={canEditWorkspace ? "dialog" : undefined}
                   aria-label={
-                    adminAccess
+                    canEditWorkspace
                       ? `Editar workspace ${selectedWorkspace.name}`
                       : undefined
                   }
-                  onClick={adminAccess ? openWorkspaceManager : undefined}
+                  onClick={canEditWorkspace ? openWorkspaceManager : undefined}
                   onKeyDown={(event) => {
                     if (
-                      adminAccess &&
+                      canEditWorkspace &&
                       (event.key === "Enter" || event.key === " ")
                     ) {
                       event.preventDefault();
@@ -847,21 +871,25 @@ export function CompanyManagementContent() {
                             <small>
                               Adicionado {formatDate(company.createdAt)}
                             </small>
-                            {adminAccess && (
+                            {(adminAccess || canDeleteCompany) && (
                               <div className="companies-card-actions">
-                                <button
-                                  type="button"
-                                  onClick={() => openCompanyModal(company)}
-                                >
-                                  Editar <Icon name="arrow" size={14} />
-                                </button>
-                                <button
-                                  className="companies-card-delete-button"
-                                  type="button"
-                                  onClick={() => openDeleteCompany(company)}
-                                >
-                                  Excluir <Icon name="close" size={13} />
-                                </button>
+                                {adminAccess && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openCompanyModal(company)}
+                                  >
+                                    Editar <Icon name="arrow" size={14} />
+                                  </button>
+                                )}
+                                {canDeleteCompany && (
+                                  <button
+                                    className="companies-card-delete-button"
+                                    type="button"
+                                    onClick={() => openDeleteCompany(company)}
+                                  >
+                                    Excluir <Icon name="close" size={13} />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>

@@ -13,6 +13,10 @@ import {
   sendPierSecEmail,
 } from "@/lib/server-email";
 import { recordAuditEvent } from "@/lib/server-audit";
+import {
+  listWorkspaceRoles,
+  workspaceMemberPermissions,
+} from "@/lib/server-workspace-permissions";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -97,7 +101,10 @@ function getAdminClient() {
   });
 }
 
-async function requireAdmin(request: NextRequest) {
+async function requireAdmin(
+  request: NextRequest,
+  operation?: "directory" | "invite",
+) {
   const client = getAdminClient();
   if (!client) {
     return {
@@ -137,13 +144,14 @@ async function requireAdmin(request: NextRequest) {
   let managedWorkspaceIds: string[] | null = null;
   let ownerWorkspaceIds: string[] | null = null;
   if (!isGlobalAdmin) {
+    const managerQuery = client
+      .from("pierphish_workspace_members")
+      .select("workspace_id,role")
+      .eq("user_id", data.user.id)
+      .eq("status", "active");
+    if (!operation) managerQuery.in("role", ["owner", "admin"]);
     const { data: managerMemberships, error: managerMembershipError } =
-      await client
-        .from("pierphish_workspace_members")
-        .select("workspace_id,role")
-        .eq("user_id", data.user.id)
-        .eq("status", "active")
-        .in("role", ["owner", "admin"]);
+      await managerQuery;
     if (managerMembershipError) {
       return {
         client: null,
@@ -153,9 +161,33 @@ async function requireAdmin(request: NextRequest) {
         ),
       };
     }
-    managedWorkspaceIds = (managerMemberships ?? []).map((membership) =>
-      String(membership.workspace_id),
-    );
+    const membershipList = managerMemberships ?? [];
+    const permitted = operation
+      ? await Promise.all(
+          membershipList.map(async (membership) => {
+            if (
+              operation === "directory" &&
+              ["owner", "admin"].includes(membership.role)
+            )
+              return true;
+            const { permissions, error } = await workspaceMemberPermissions(
+              client,
+              membership.workspace_id,
+              data.user.id,
+              membership.role,
+            );
+            return (
+              !error &&
+              permissions.includes(
+                operation === "invite" ? "users.invite" : "users.assign",
+              )
+            );
+          }),
+        )
+      : membershipList.map(() => true);
+    managedWorkspaceIds = membershipList
+      .filter((_, index) => permitted[index])
+      .map((membership) => String(membership.workspace_id));
     ownerWorkspaceIds = (managerMemberships ?? [])
       .filter((membership) => membership.role === "owner")
       .map((membership) => String(membership.workspace_id));
@@ -375,7 +407,10 @@ function safeUser(
 }
 
 export async function GET(request: NextRequest) {
-  const { client, error, managedWorkspaceIds } = await requireAdmin(request);
+  const { client, error, managedWorkspaceIds } = await requireAdmin(
+    request,
+    "directory",
+  );
   if (error || !client) return error;
 
   const { users, error: listError } = await listAllAuthUsers((options) =>
@@ -384,14 +419,16 @@ export async function GET(request: NextRequest) {
   if (listError)
     return responseError("Não foi possível carregar os usuários.", 502);
 
-  let membershipQuery = client
-    .from("pierphish_workspace_members")
-    .select("user_id,workspace_id,role,status,exclude_from_statistics");
-  if (managedWorkspaceIds) {
-    membershipQuery = membershipQuery.in("workspace_id", managedWorkspaceIds);
+  async function readMemberships(fields: string) {
+    const query = client!.from("pierphish_workspace_members").select(fields);
+    if (managedWorkspaceIds) query.in("workspace_id", managedWorkspaceIds);
+    return query;
   }
-  const { data: membershipRows, error: membershipError } =
-    await membershipQuery;
+  const fields = "user_id,workspace_id,role,status,exclude_from_statistics";
+  let memberships = await readMemberships(`${fields},custom_role_key`);
+  if (memberships.error?.code === "42703")
+    memberships = await readMemberships(fields);
+  const { data: membershipRows, error: membershipError } = memberships;
   if (membershipError) {
     return responseError(
       "A estrutura de acessos ainda não foi aplicada ao Supabase.",
@@ -416,10 +453,37 @@ export async function GET(request: NextRequest) {
       workspaceName: string;
       environment: "test" | "production";
       role: WorkspaceRole;
+      roleKey?: string;
+      roleName?: string;
       excludeFromStatistics: boolean;
     }>
   >();
-  for (const membership of membershipRows ?? []) {
+  const rows = (membershipRows ?? []) as unknown as Array<{
+    user_id: string;
+    workspace_id: string;
+    role: string;
+    status: string;
+    exclude_from_statistics: boolean;
+    custom_role_key?: string | null;
+  }>;
+  const rolesByWorkspace = new Map(
+    await Promise.all(
+      [
+        ...new Set(
+          rows
+            .filter(({ status }) => status === "active")
+            .map(({ workspace_id }) => workspace_id),
+        ),
+      ].map(
+        async (workspaceId) =>
+          [
+            workspaceId,
+            (await listWorkspaceRoles(client, workspaceId)).roles,
+          ] as const,
+      ),
+    ),
+  );
+  for (const membership of rows) {
     if (membership.status !== "active") continue;
     const workspace = workspaceById.get(String(membership.workspace_id));
     if (!workspace) continue;
@@ -427,6 +491,10 @@ export async function GET(request: NextRequest) {
       ? (membership.role as WorkspaceRole)
       : "viewer";
     const current = membershipsByUser.get(String(membership.user_id)) ?? [];
+    const roleKey = membership.custom_role_key ?? role;
+    const roleName = rolesByWorkspace
+      .get(membership.workspace_id)
+      ?.find(({ key }) => key === roleKey)?.name;
     current.push({
       workspaceId:
         String(membership.workspace_id) === persistedPrimaryWorkspaceId
@@ -436,15 +504,15 @@ export async function GET(request: NextRequest) {
       environment:
         workspace.environment === "production" ? "production" : "test",
       role,
+      roleKey,
+      roleName,
       excludeFromStatistics: Boolean(membership.exclude_from_statistics),
     });
     membershipsByUser.set(String(membership.user_id), current);
   }
 
   const visibleUserIds = managedWorkspaceIds
-    ? new Set(
-        (membershipRows ?? []).map((membership) => String(membership.user_id)),
-      )
+    ? new Set(rows.map((membership) => String(membership.user_id)))
     : null;
 
   return NextResponse.json({
@@ -455,8 +523,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { client, error, managedWorkspaceIds, adminUser } =
-    await requireAdmin(request);
+  const { client, error, managedWorkspaceIds, adminUser } = await requireAdmin(
+    request,
+    "invite",
+  );
   if (error || !client) return error;
 
   let payload: CreateUserPayload;
@@ -511,6 +581,52 @@ export async function POST(request: NextRequest) {
       403,
     );
   }
+  if (managedWorkspaceIds) {
+    const { data: actor, error: actorError } = await client
+      .from("pierphish_workspace_members")
+      .select("role")
+      .eq("workspace_id", databaseWorkspaceId)
+      .eq("user_id", adminUser.id)
+      .eq("status", "active")
+      .maybeSingle();
+    if (actorError || !actor)
+      return responseError(
+        "Não foi possível validar o cargo de quem convida.",
+        503,
+      );
+    if (actor.role !== "owner") {
+      const { roles, error } = await listWorkspaceRoles(
+        client,
+        databaseWorkspaceId,
+      );
+      const { permissions, error: permissionError } =
+        await workspaceMemberPermissions(
+          client,
+          databaseWorkspaceId,
+          adminUser.id,
+          actor.role,
+        );
+      const invitationRole = roles.find(({ key }) => key === role);
+      if (
+        (error && !["PGRST205", "42P01"].includes(error.code)) ||
+        permissionError
+      )
+        return responseError("Não foi possível consultar as permissões.", 503);
+      if (
+        !permissions.includes("users.invite") ||
+        (actor.role !== "admin" && role !== "viewer") ||
+        !invitationRole ||
+        invitationRole.permissions.some(
+          (permission) => !permissions.includes(permission),
+        )
+      ) {
+        return responseError(
+          "Você só pode convidar com um cargo cujas permissões estejam dentro do seu acesso.",
+          403,
+        );
+      }
+    }
+  }
   const { data: workspace, error: workspaceError } = await client
     .from("pierphish_workspaces")
     .select("id,name,environment")
@@ -540,7 +656,7 @@ export async function POST(request: NextRequest) {
     const { data: previousMembership, error: previousMembershipError } =
       await client
         .from("pierphish_workspace_members")
-        .select("id,role,status,exclude_from_statistics")
+        .select("*")
         .eq("workspace_id", workspace.id)
         .eq("user_id", invitedUser.id)
         .maybeSingle();
@@ -553,6 +669,12 @@ export async function POST(request: NextRequest) {
     if (previousMembership?.status === "active") {
       return responseError("Este usuário já faz parte deste workspace.", 409);
     }
+    if (previousMembership?.role === "owner") {
+      return responseError(
+        "Este acesso de proprietário precisa ser restaurado por um administrador global.",
+        403,
+      );
+    }
 
     const { error: membershipError } = await client
       .from("pierphish_workspace_members")
@@ -561,6 +683,9 @@ export async function POST(request: NextRequest) {
           workspace_id: workspace.id,
           user_id: invitedUser.id,
           role,
+          ...(previousMembership?.custom_role_key
+            ? { custom_role_key: null }
+            : {}),
           status: "active",
           exclude_from_statistics: excludeFromStatistics,
         },
@@ -596,6 +721,9 @@ export async function POST(request: NextRequest) {
           .from("pierphish_workspace_members")
           .update({
             role: previousMembership.role,
+            ...(previousMembership.custom_role_key
+              ? { custom_role_key: previousMembership.custom_role_key }
+              : {}),
             status: previousMembership.status,
             exclude_from_statistics: previousMembership.exclude_from_statistics,
           })
@@ -855,7 +983,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: membership, error: membershipError } = await client
       .from("pierphish_workspace_members")
-      .select("id,workspace_id,user_id,role,status,exclude_from_statistics")
+      .select("*")
       .eq("workspace_id", workspaceId)
       .eq("user_id", targetId)
       .maybeSingle();
@@ -875,6 +1003,12 @@ export async function PATCH(request: NextRequest) {
       return responseError(
         "O acesso de um proprietário não pode ser alterado por outro proprietário.",
         403,
+      );
+    }
+    if (membership.custom_role_key && membership.role !== role) {
+      return responseError(
+        "Use Editar cargo no diretório para alterar um cargo personalizado.",
+        409,
       );
     }
 

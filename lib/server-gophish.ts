@@ -92,6 +92,7 @@ export async function requireGophishWorkspaceAccess(
       userId: string;
       userLabel: string;
       isGlobalAdmin: boolean;
+      isAccountAdmin: boolean;
       error?: never;
     }
   | { client?: never; userId?: never; error: NextResponse }
@@ -120,10 +121,11 @@ export async function requireGophishWorkspaceAccess(
   const metadata = data.user.app_metadata as
     { role?: unknown; is_admin?: unknown } | undefined;
   const role = typeof metadata?.role === "string" ? metadata.role : "";
-  let isAdmin =
+  const isAccountAdmin =
     data.user.email?.toLowerCase() === globalAdminEmail ||
     metadata?.is_admin === true ||
     ["admin", "owner", "super_admin"].includes(role.toLowerCase());
+  let isAdmin = isAccountAdmin;
   if (!isAdmin) {
     const adminResult = await authClient.rpc("is_internal_admin");
     isAdmin = !adminResult.error && adminResult.data === true;
@@ -182,5 +184,6 @@ export async function requireGophishWorkspaceAccess(
     userId: data.user.id,
     userLabel: userLabel.slice(0, 120),
     isGlobalAdmin: isAdmin,
+    isAccountAdmin,
   };
 }

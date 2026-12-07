@@ -7,6 +7,7 @@ import {
 } from "@/lib/server-gophish";
 import { persistedPrimaryWorkspaceId } from "@/lib/company-data";
 import type { AuditLogItem } from "@/lib/audit-types";
+import { workspaceMemberPermissions } from "@/lib/server-workspace-permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -72,6 +73,14 @@ const eventInfo: Record<
   "workspace.member_updated": {
     type: "Usuários",
     description: "Papel ou inclusão nas estatísticas atualizado.",
+  },
+  "workspace.role_created": {
+    type: "Acesso",
+    description: "Cargo criado no workspace.",
+  },
+  "workspace.role_updated": {
+    type: "Acesso",
+    description: "Permissões do cargo atualizadas.",
   },
   "workspace.created": {
     type: "Workspace",
@@ -223,14 +232,31 @@ export async function GET(request: NextRequest) {
   const workspaceId = request.nextUrl.searchParams.get("workspaceId");
   if (!isWorkspaceId(workspaceId))
     return gophishError("Workspace inválido.", 400);
-  const access = await requireGophishWorkspaceAccess(
-    request,
-    workspaceId,
-    true,
-  );
+  const access = await requireGophishWorkspaceAccess(request, workspaceId);
   if (access.error) return access.error;
 
   const key = databaseWorkspaceId(workspaceId);
+  if (!access.isGlobalAdmin) {
+    const { data: membership, error: membershipError } = await access.client
+      .from("pierphish_workspace_members")
+      .select("role")
+      .eq("workspace_id", key)
+      .eq("user_id", access.userId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (membershipError)
+      return gophishError("Não foi possível consultar o acesso.", 503);
+    const { permissions, error } = await workspaceMemberPermissions(
+      access.client,
+      key,
+      access.userId,
+      membership?.role ?? "",
+    );
+    if (error)
+      return gophishError("Não foi possível consultar as permissões.", 503);
+    if (!permissions.includes("audit.read"))
+      return gophishError("Seu cargo não permite consultar a auditoria.", 403);
+  }
   const [campaigns, assets, workspaceEvents, members] = await Promise.all([
     access.client
       .from("pierphish_gophish_campaign_commands")

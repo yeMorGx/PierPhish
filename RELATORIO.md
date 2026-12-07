@@ -16,3 +16,22 @@ Revisão baseada no [Unslop](https://github.com/heydamir/unslop), de Damir Sokol
 
 - [Desktop, 1440 px](.design/screens/editar-cargo-1440.png)
 - [Mobile, 390 px](.design/screens/editar-cargo-390.png)
+
+# Cargos configuráveis
+
+## Direção visual
+
+A aba **Cargos** usa a tabela de usuários como ponto de partida visual: superfícies neutras, bordas finas e um botão principal. No desktop, a lista de cargos fica ao lado das permissões. No celular, um seletor substitui a lista para manter os controles visíveis. As permissões são organizadas em **O que pode ver** e **O que pode fazer**. O diretório apresenta os mesmos grupos antes da atribuição.
+
+As permissões se aplicam ao workspace selecionado. Proprietário mantém o acesso necessário para administrar cargos. A opção de atribuição delegada permite atribuir cargos personalizados com permissões dentro do acesso de quem atribui. A leitura de empresas controla o diretório de empresas. A exportação controla os fluxos de apresentação do PierSec.
+
+## Verificação
+
+- Chrome local com dados de demonstração, em 1440 e 390 px. Após a primeira revisão, o seletor substituiu a lista no celular. As imagens registram o tema claro.
+- A área nova usa os tokens existentes, ação principal em cor sólida e foco visível por fundo ou sublinhado. O contraste dos tokens de texto secundário permanece 5,45:1 no tema claro e 7,00:1 no escuro padrão. Sem dados reais nas capturas.
+- TypeScript, formatação, análise sintática da migração e `git diff --check` aprovados. Não houve aplicação da migração em banco, validação com contas reais ou confirmação de deploy.
+
+## Capturas de cargos
+
+- [Desktop, 1440 px](.design/screens/permissoes-cargos-1440.png)
+- [Mobile, 390 px](.design/screens/permissoes-cargos-390.png)

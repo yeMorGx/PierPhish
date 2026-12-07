@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { persistedPrimaryWorkspaceId } from "@/lib/company-data";
 import { identifyAikidoUser, requireMfa } from "@/lib/server-auth";
+import { workspaceMemberPermissions } from "@/lib/server-workspace-permissions";
+import type { WorkspacePermission } from "@/lib/workspace-permissions";
 import { recordAuditEvent } from "@/lib/server-audit";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -193,7 +195,10 @@ async function requireAdmin(request: NextRequest) {
   return { client, error: null, user: data.user };
 }
 
-async function requireCompaniesAccess(request: NextRequest, readOnly = false) {
+async function requireCompaniesAccess(
+  request: NextRequest,
+  requiredPermission: WorkspacePermission = "companies.write",
+) {
   const authorization = request.headers.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) {
@@ -248,7 +253,6 @@ async function requireCompaniesAccess(request: NextRequest, readOnly = false) {
     .select("workspace_id,role")
     .eq("user_id", data.user.id)
     .eq("status", "active");
-  if (!readOnly) membershipQuery.in("role", ["owner", "admin"]);
   const { data: memberships, error: membershipError } = await membershipQuery;
 
   if (membershipError) {
@@ -262,19 +266,33 @@ async function requireCompaniesAccess(request: NextRequest, readOnly = false) {
     };
   }
 
-  const managedWorkspaceIds = Array.from(
-    new Set(
-      (memberships ?? [])
-        .map((membership) => membership.workspace_id)
-        .filter((workspaceId): workspaceId is string => Boolean(workspaceId)),
-    ),
+  const accessByWorkspace = await Promise.all(
+    (memberships ?? []).map(async ({ workspace_id, role }) => ({
+      id: workspace_id as string,
+      ...(await workspaceMemberPermissions(
+        authClient,
+        workspace_id,
+        null,
+        role,
+      )),
+    })),
   );
+  if (accessByWorkspace.some(({ error }) => error)) {
+    return {
+      client: null,
+      error: responseError("Não foi possível consultar as permissões.", 503),
+      managedWorkspaceIds: [],
+    };
+  }
+  const managedWorkspaceIds = accessByWorkspace
+    .filter(({ permissions }) => permissions.includes(requiredPermission))
+    .map(({ id }) => id);
   if (!managedWorkspaceIds.length) {
     return {
       client: null,
       error: responseError(
-        readOnly
-          ? "Você não possui acesso a um workspace."
+        requiredPermission === "companies.read"
+          ? "Seu cargo não permite ver empresas neste workspace."
           : "Você não tem permissão para administrar empresas neste workspace.",
         403,
       ),
@@ -290,9 +308,9 @@ async function requireCompaniesAccess(request: NextRequest, readOnly = false) {
     managedWorkspaceIds,
     user: data.user,
     companyEditorIds: new Set(
-      (memberships ?? [])
-        .filter(({ role }) => role === "owner" || role === "admin")
-        .map(({ workspace_id }) => String(workspace_id)),
+      accessByWorkspace
+        .filter(({ permissions }) => permissions.includes("companies.write"))
+        .map(({ id }) => id),
     ),
   };
 }
@@ -412,7 +430,9 @@ async function restoreCompanyReferences(
 export async function GET(request: NextRequest) {
   const access = await requireCompaniesAccess(
     request,
-    request.nextUrl.searchParams.get("view") === "directory",
+    request.nextUrl.searchParams.get("view") === "directory"
+      ? "companies.read"
+      : "companies.write",
   );
   const { client, error, managedWorkspaceIds, user } = access;
   if (error || !client || !user) return error;
@@ -775,7 +795,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const access = await requireCompaniesAccess(request);
+  const access = await requireCompaniesAccess(request, "companies.delete");
   const { client, error, managedWorkspaceIds, user } = access;
   if (error || !client || !user) return error;
 

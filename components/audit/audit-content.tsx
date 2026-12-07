@@ -61,7 +61,7 @@ export function AuditContent() {
         scope,
         items: [],
         error:
-          "A auditoria requer uma sessão de administrador com MFA e conexão ao banco do workspace.",
+          "A auditoria requer uma sessão com MFA e conexão ao banco do workspace.",
         loading: false,
         hasMore: false,
       });
@@ -79,11 +79,7 @@ export function AuditContent() {
         );
         const body = await response.json();
         if (!response.ok)
-          throw new Error(
-            response.status === 403
-              ? "Auditoria disponível somente para administradores com MFA."
-              : (body.error ?? "Falha ao carregar a auditoria."),
-          );
+          throw new Error(body.error ?? "Falha ao carregar a auditoria.");
         if (!controller.signal.aborted)
           setState({
             scope,

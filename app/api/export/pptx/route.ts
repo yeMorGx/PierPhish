@@ -5,6 +5,7 @@ import { persistedPrimaryWorkspaceId } from "@/lib/company-data";
 import { generatePptx } from "@/lib/export/pptx";
 import { parseRasterDataUrl } from "@/lib/export/images";
 import { identifyAikidoUser, requireMfa } from "@/lib/server-auth";
+import { workspaceMemberPermissions } from "@/lib/server-workspace-permissions";
 import { SLIDE_TEMPLATES } from "@/templates/pptx/manifest";
 import { MAX_EXPORT_CAMPAIGNS, type SlideTemplate } from "@/lib/export/types";
 
@@ -220,7 +221,7 @@ export async function POST(request: NextRequest) {
   if (!isGlobalAdmin(userData.user)) {
     const { data: membership, error: membershipError } = await client
       .from("pierphish_workspace_members")
-      .select("user_id")
+      .select("role")
       .eq("workspace_id", databaseWorkspaceId(workspaceId))
       .eq("user_id", userData.user.id)
       .eq("status", "active")
@@ -234,6 +235,19 @@ export async function POST(request: NextRequest) {
     }
     if (!membership)
       return responseError("Você não tem acesso a este workspace.", 403);
+    const { permissions, error } = await workspaceMemberPermissions(
+      client,
+      databaseWorkspaceId(workspaceId),
+      null,
+      membership.role,
+    );
+    if (error)
+      return responseError("Não foi possível consultar as permissões.", 503);
+    if (!permissions.includes("reports.export"))
+      return responseError(
+        "Seu cargo não permite exportar apresentações.",
+        403,
+      );
   }
 
   try {
