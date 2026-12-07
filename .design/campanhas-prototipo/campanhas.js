@@ -76,17 +76,11 @@ function escapeText(value) {
   return element.innerHTML.replaceAll('"', "&quot;");
 }
 function overview() {
-  content.innerHTML =
-    heading(
-      "Campanhas",
-      "Consulte o estado e o resultado dos envios.",
-      '<a class="button primary" href="#nova">Nova campanha</a>',
-    ) +
-    `<div class="toolbar"><input id="search" type="search" aria-label="Buscar campanha" placeholder="Buscar campanha">
+  content.innerHTML = `<section class="table-panel">${heading("Campanhas e resultados", "Acompanhe o envio e abra a campanha para ver o que aconteceu.")}<div class="toolbar"><input id="search" type="search" aria-label="Buscar campanha" placeholder="Buscar campanha">
     <select id="status" aria-label="Estado"><option value="">Todos os estados</option>
     ${campaigns.map(({ status }) => `<option>${status}</option>`).join("")}</select></div>
-    <table><thead><tr><th scope="col">Campanha</th><th scope="col">Resultado</th><th scope="col">Horário</th></tr></thead><tbody></tbody></table>
-    <p class="muted" id="empty" role="status" hidden>Nenhuma campanha encontrada.</p>`;
+    <table><thead><tr><th scope="col">Campanha</th><th scope="col">Resultado</th><th scope="col" class="desktop-col number">Destinatários</th><th scope="col" class="desktop-col number">Aceitos</th><th scope="col" class="desktop-col number">Falhas</th><th scope="col" class="desktop-col number">Abertos</th><th scope="col" class="desktop-col number">Cliques</th><th scope="col" class="desktop-col number">Dados</th><th scope="col">Início</th></tr></thead><tbody></tbody></table>
+    <p class="muted" id="empty" role="status" hidden>Nenhuma campanha encontrada.</p></section>`;
   const search = content.querySelector("#search");
   const status = content.querySelector("#status");
   search.value = filters.search;
@@ -104,7 +98,7 @@ function overview() {
         (item) =>
           `<tr><td><a href="#detalhe/${item.id}">${item.name}</a></td>
       <td>${item.status}<small>${item.pending ? "Aguardando processamento" : `${item.accepted} aceitos · ${item.failures} falhas`}</small></td>
-      <td>${item.time}</td></tr>`,
+      <td class="desktop-col number">${item.accepted + item.failures + item.pending}</td><td class="desktop-col number">${item.accepted}</td><td class="desktop-col number">${item.failures}</td><td class="desktop-col number" aria-label="Indisponível">—</td><td class="desktop-col number" aria-label="Indisponível">—</td><td class="desktop-col number" aria-label="Indisponível">—</td><td>${item.time}</td></tr>`,
       )
       .join("");
     content.querySelector("#empty").hidden = visible.length > 0;
@@ -134,7 +128,7 @@ function detail(item) {
           )
           .join("")}</div>
         ${issue ? `<p>${issue}</p>` : ""}
-        ${item.issue ? '<p><a href="#materiais/perfis">Ver perfil de envio</a></p>' : ""}
+        ${item.issue ? '<p><a href="#perfis">Ver perfil de envio</a></p>' : ""}
       </section>
       <section class="timeline"><h2>Atividade</h2>${rows([
         [item.time, "Confirmação registrada"],
@@ -224,9 +218,20 @@ function wizardAt(next) {
 }
 function render() {
   const [section, id] = location.hash.slice(1).split("/");
-  const active = ["materiais", "configuracao"].includes(section)
-    ? section
-    : "campanhas";
+  const active =
+    section === "detalhe"
+      ? "atividade"
+      : ["nova", "demonstracao", ""].includes(section)
+        ? "campanhas"
+        : section;
+  const nav = document.querySelector(".campaign-nav");
+  const sectionName = [...nav.querySelectorAll("a")].find(
+    (link) => link.hash === "#" + active,
+  )?.textContent;
+  document.querySelector("#page-name").textContent =
+    section === "nova" ? "Nova campanha" : (sectionName ?? "Campanhas");
+  document.querySelector("#new-campaign").hidden =
+    active !== "campanhas" || section === "nova" || section === "demonstracao";
   for (const link of document.querySelectorAll("nav a")) {
     if (link.hash === "#" + active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -249,30 +254,54 @@ function render() {
       content.innerHTML =
         back("campanhas", "Campanhas") +
         heading("Campanha indisponível", "O exemplo solicitado não existe.");
-  } else if (section === "materiais") {
-    if (Object.hasOwn(materials, id)) {
-      const [title, example, description] = materials[id];
-      content.innerHTML =
-        back("materiais", "Materiais") +
-        heading(title, "Material de demonstração") +
-        `<section class="surface"><h2>${example}</h2><p>${description}</p></section>`;
-    } else {
-      content.innerHTML =
-        heading(
-          "Materiais",
-          "Consulte os recursos usados na preparação da campanha.",
-        ) +
-        `<ul class="links">${Object.entries(materials)
-          .map(
-            ([key, [label, example]]) =>
-              `<li><a href="#materiais/${key}">${label}</a><span class="muted">${example}</span></li>`,
-          )
-          .join("")}</ul>`;
-    }
-  } else if (section === "configuracao") {
+  } else if (Object.hasOwn(materials, section)) {
+    const [title, example, description] = materials[section];
     content.innerHTML =
-      heading("Configuração", "Consulte a conexão de envio e o laboratório.") +
-      '<div class="split"><section class="surface"><h2>Conexão</h2><p>Ambiente de demonstração. Nenhum serviço conectado.</p></section><section class="surface"><h2>Laboratório</h2><p>Área para exemplos de treinamento e leitura de resultados simulados.</p></section></div>';
+      heading(title, "Material de demonstração") +
+      '<section class="surface"><h2>' +
+      example +
+      "</h2><p>" +
+      description +
+      "</p></section>";
+  } else if (section === "conexao") {
+    content.innerHTML =
+      heading("Conexão", "Estado do serviço de campanhas") +
+      '<section class="surface"><h2>Ambiente de demonstração</h2><p>Nenhum serviço conectado.</p></section>';
+  } else if (section === "laboratorio") {
+    content.innerHTML =
+      heading(
+        "Laboratório de remetentes",
+        "Consulte exemplos fictícios de autenticação.",
+      ) +
+      '<section class="surface"><h2>Autenticação recusada</h2><p>O resultado simulado aparece no detalhe da campanha.</p><p><a href="#detalhe/recusa">Ver exemplo</a></p></section>';
+  } else if (section === "atividade") {
+    content.innerHTML =
+      heading(
+        "Atividade",
+        "Confirmações e resultados registrados no histórico.",
+      ) +
+      '<ul class="links">' +
+      campaigns
+        .map(
+          (entry) =>
+            '<li><a href="#detalhe/' +
+            entry.id +
+            '">' +
+            entry.name +
+            '</a><span class="muted">' +
+            entry.time +
+            " · " +
+            entry.status +
+            "</span></li>",
+        )
+        .join("") +
+      "</ul>";
+  } else if (section === "visao-geral") {
+    content.innerHTML =
+      heading("Visão geral", "Resumo das campanhas de demonstração.") +
+      '<section class="surface"><h2>Envio por campanha</h2>' +
+      rows(campaigns.map((entry) => [entry.name, entry.status])) +
+      '<div class="actions"><a class="button" href="#campanhas">Ver campanhas</a></div></section>';
   } else overview();
   content.focus({ preventScroll: true });
   window.scrollTo(0, 0);

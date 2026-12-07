@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Refinamento visual do protótipo de Campanhas — 2026-12-07
+
+- O protótipo volta a usar a estrutura visual do PierPhish, com barra de ícones, cabeçalho e as nove áreas organizadas em Acompanhar, Preparar e Configurar.
+- A lista reúne busca, filtro e métricas em um painel. A atividade continua acessível como seção e no detalhe da campanha. As capturas e o relatório foram atualizados. A revisão está restrita ao protótipo.
+
 ### Protótipo do fluxo de Campanhas — 2026-12-07
 
 - Protótipo navegável em `.design/campanhas-prototipo/` com lista, filtros, detalhe de campanha, materiais, configuração e revisão em quatro etapas. Todos os dados são fictícios. O protótipo roda no navegador e não utiliza APIs de envio.

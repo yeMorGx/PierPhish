@@ -68,3 +68,9 @@ Validação no Chrome local em 1440 e 390 px. O roteiro conferiu filtro de estad
 - [Revisão no celular](.design/screens/campanhas-prototipo-revisao-celular.png)
 
 Direção baseada no [Unslop, de Damir Sokolovsky](https://github.com/heydamir/unslop) (CC BY 4.0).
+
+### Revisão visual do protótipo de Campanhas
+
+A estrutura de referência foi o próprio PierPhish. A barra de ícones e o cabeçalho seguem o DashboardShell. O menu de Campanhas mantém os nove destinos e a divisão Acompanhar, Preparar e Configurar. A lista voltou a ocupar um painel com borda e manteve as métricas de envio e interação em desktop. No celular, a lista concentra o nome, o resultado e o início. Os dados complementares ficam no detalhe.
+
+Os ícones usam a família Lucide já presente no app. A navegação usa um acento para o item ativo, bordas finas e cores definidas em tokens. A demonstração segue com dados fictícios e tema claro. As mesmas capturas mostram a versão revisada.

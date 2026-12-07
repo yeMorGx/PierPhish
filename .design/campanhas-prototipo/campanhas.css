@@ -345,3 +345,244 @@ label.field {
     grid-row: 3;
   }
 }
+/* The preview follows the existing DashboardShell and CampaignsNavigation. */
+[hidden] {
+  display: none !important;
+}
+:root {
+  --surface: #f7f7f7;
+  --line: #e3e3e3;
+  --paper: #fff;
+}
+.app {
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px 32px;
+}
+.sidebar {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.brand {
+  height: 72px;
+  display: grid;
+  place-items: center;
+}
+.brand img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+.rail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--surface);
+  padding: 16px 8px;
+}
+.rail-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.rail-icon[aria-current] {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.rail-settings {
+  margin-top: auto;
+}
+.workspace {
+  min-width: 0;
+}
+.shell-header {
+  min-height: 72px;
+  margin: 0;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  align-items: center;
+}
+#page-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.shell-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.demo-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.campaign-nav {
+  display: flex;
+  flex-direction: row;
+  gap: 12px 28px;
+  flex-wrap: wrap;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0 12px;
+}
+.campaign-nav > div > span {
+  display: block;
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.campaign-nav > div > div {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.campaign-nav a {
+  font-size: 13px;
+  padding: 6px 8px;
+}
+.campaign-nav a[aria-current] {
+  background: var(--surface);
+}
+main {
+  padding: 24px 0 32px;
+  max-width: none;
+}
+main > header {
+  padding: 0 0 16px;
+  margin-bottom: 0;
+}
+main h1 {
+  font-size: clamp(25px, 4vw, 32px);
+  font-weight: 600;
+}
+main header p {
+  font-size: 14px;
+}
+.table-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.table-panel header {
+  padding: 18px 20px 12px;
+  margin: 0;
+}
+.table-panel .toolbar {
+  padding: 0 20px 16px;
+  margin: 0;
+}
+.table-panel table {
+  border-top: 1px solid var(--line);
+}
+.table-panel th,
+.table-panel td {
+  padding-inline: 20px;
+}
+.table-panel tr:last-child td {
+  border-bottom: 0;
+}
+.table-panel tbody tr:hover {
+  background: var(--surface);
+}
+.table-panel td:first-child a {
+  text-decoration-color: var(--line);
+}
+.table-panel td:first-child a:hover,
+.table-panel td:first-child a:focus-visible {
+  text-decoration-color: currentColor;
+}
+.table-panel #empty {
+  padding: 16px 20px;
+}
+.campaign-data {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+}
+.campaign-data dl div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.timeline {
+  padding: 4px 4px 0;
+}
+.steps {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+main form {
+  max-width: 780px;
+}
+@media (max-width: 780px) {
+  .app {
+    padding: 12px 14px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .shell-header {
+    padding: 12px 14px;
+    min-height: 60px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+  #page-name {
+    font-size: 18px;
+  }
+  .shell-actions {
+    gap: 8px;
+  }
+  .campaign-nav {
+    padding: 12px 0;
+    gap: 8px 16px;
+  }
+  main {
+    padding: 16px 0 28px;
+  }
+  .table-panel header {
+    padding: 14px;
+  }
+  .table-panel .toolbar {
+    padding: 0 14px 12px;
+  }
+  .table-panel th,
+  .table-panel td {
+    padding-inline: 10px;
+  }
+  .campaign-data {
+    padding: 16px;
+  }
+}
+
+.number {
+  text-align: right;
+}
+@media (max-width: 1000px) {
+  .desktop-col {
+    display: none;
+  }
+}
