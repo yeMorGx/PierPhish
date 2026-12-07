@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Ordenação da tabela de campanhas — 2026-12-07
+
+- A lista ordena campanhas pela data de início, da mais recente para a mais antiga, antes de aplicar a paginação. Campanhas sem data válida ficam ao final.
+- Prettier, TypeScript e `git diff --check` conferidos. Sem mudança na origem dos dados ou no serviço de envio.
+
 ### Textos essenciais no fluxo de campanhas — 2026-12-07
 
 - Removidas explicações repetidas nas etapas e nos formulários de recursos. Mantidas instruções junto aos campos de rastreamento, público, prévia e confirmação.

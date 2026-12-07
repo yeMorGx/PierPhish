@@ -412,6 +412,18 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
   const snapshot =
     campaignConnector?.snapshot ?? connectors[0]?.snapshot ?? null;
   const campaigns = snapshot?.campaigns ?? [];
+  const sortedCampaigns = [...campaigns].sort((left, right) => {
+    const leftStartedAt = Date.parse(left.launchAt);
+    const rightStartedAt = Date.parse(right.launchAt);
+    const leftHasValidDate = Number.isFinite(leftStartedAt);
+    const rightHasValidDate = Number.isFinite(rightStartedAt);
+
+    if (leftHasValidDate !== rightHasValidDate) {
+      return leftHasValidDate ? -1 : 1;
+    }
+
+    return rightStartedAt - leftStartedAt;
+  });
   const groups = snapshot?.groups ?? [];
   const templates = campaignConnector?.snapshot.templates ?? [];
   const pages = campaignConnector?.snapshot.pages ?? [];
@@ -428,7 +440,7 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
     1,
     Math.ceil(campaigns.length / campaignPageSize),
   );
-  const paginatedCampaigns = campaigns.slice(
+  const paginatedCampaigns = sortedCampaigns.slice(
     (campaignPage - 1) * campaignPageSize,
     campaignPage * campaignPageSize,
   );
