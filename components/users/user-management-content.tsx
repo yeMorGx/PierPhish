@@ -33,11 +33,14 @@ import { useAuth } from "@/components/auth/auth-provider";
 import {
   defaultWorkspaceRoles,
   readDemoRoles,
+  WorkspacePermissionFields,
   WorkspaceRolesPanel,
   workspaceRolesUrl,
+  writeDemoRoles,
 } from "./workspace-roles-panel";
 import {
   permissionGroups,
+  toggleWorkspacePermission,
   type WorkspaceAccessRole,
   type WorkspacePermission,
 } from "@/lib/workspace-permissions";
@@ -281,6 +284,10 @@ export function UserManagementContent() {
   const [legacyAssignment, setLegacyAssignment] = useState(false);
   const [rolesWorkspaceId, setRolesWorkspaceId] = useState("");
   const [roleError, setRoleError] = useState("");
+  const [permissionDraft, setPermissionDraft] = useState<
+    WorkspacePermission[] | null
+  >(null);
+  const [permissionNotice, setPermissionNotice] = useState("");
   const [savingRole, setSavingRole] = useState(false);
   const roleTriggerRef = useRef<HTMLElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
@@ -812,6 +819,20 @@ export function UserManagementContent() {
   const canManageAssignment =
     globalAdminAccess || actorWorkspace?.role === "owner";
   const pickedRole = assignmentRoles.find(({ key }) => key === draftRole);
+  const editablePermissions =
+    canManageAssignment &&
+    !legacyAssignment &&
+    Boolean(pickedRole && pickedRole.key !== "owner");
+  const pendingPermissions = permissionDraft ?? pickedRole?.permissions ?? [];
+  const permissionsChanged =
+    editablePermissions &&
+    Boolean(
+      pickedRole &&
+      (pickedRole.permissions.length !== pendingPermissions.length ||
+        pendingPermissions.some(
+          (permission) => !pickedRole.permissions.includes(permission),
+        )),
+    );
   const selectableRoles = assignmentRoles.filter(
     (role) =>
       role.key === currentRoleKey ||
@@ -879,8 +900,73 @@ export function UserManagementContent() {
     getAccessToken,
   ]);
 
+  function resetPermissionDraft() {
+    setPermissionDraft(null);
+    setPermissionNotice("");
+    setRoleError("");
+  }
+
+  async function saveRolePermissions() {
+    if (!roleMembership || !pickedRole || !permissionsChanged || savingRole)
+      return;
+    setSavingRole(true);
+    setRoleError("");
+    setPermissionNotice("");
+    try {
+      let saved = { ...pickedRole, permissions: pendingPermissions };
+      if (isSupabaseConfigured) {
+        const token = await getAccessToken();
+        if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await fetch(
+          workspaceRolesUrl(roleMembership.workspaceId),
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(saved),
+          },
+        );
+        const result = (await response.json().catch(() => null)) as {
+          role?: WorkspaceAccessRole;
+          error?: string;
+        } | null;
+        if (!response.ok || !result?.role)
+          throw new Error(
+            result?.error ?? "Não foi possível salvar as permissões.",
+          );
+        saved = result.role;
+      }
+      const roles = assignmentRoles.map((role) =>
+        role.key === saved.key ? saved : role,
+      );
+      if (!isSupabaseConfigured)
+        writeDemoRoles(roleMembership.workspaceId, roles);
+      setAssignmentRoles(roles);
+      setPermissionDraft(null);
+      setPermissionNotice(
+        draftRole !== currentRoleKey
+          ? "Permissões salvas. Use Atribuir cargo para aplicar o cargo a esta pessoa."
+          : "Permissões do cargo atualizadas.",
+      );
+    } catch (cause) {
+      setRoleError(
+        cause instanceof Error
+          ? cause.message
+          : "Não foi possível salvar as permissões.",
+      );
+    } finally {
+      setSavingRole(false);
+    }
+  }
+
   async function saveRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (permissionsChanged) {
+      await saveRolePermissions();
+      return;
+    }
     if (
       !roleTarget ||
       !roleMembership ||
@@ -1931,7 +2017,7 @@ export function UserManagementContent() {
                                                 membership.roleKey ??
                                                   membership.role,
                                               );
-                                              setRoleError("");
+                                              resetPermissionDraft();
                                               setNotice(null);
                                               setRoleTarget(managedUser);
                                             }}
@@ -2102,7 +2188,7 @@ export function UserManagementContent() {
                       if (!membership) return;
                       setRoleWorkspaceId(membership.workspaceId);
                       setDraftRole(membership.roleKey ?? membership.role);
-                      setRoleError("");
+                      resetPermissionDraft();
                     }}
                   >
                     {roleMemberships.map((membership) => (
@@ -2132,7 +2218,7 @@ export function UserManagementContent() {
                   aria-describedby="role-permissions"
                   onChange={(event) => {
                     setDraftRole(event.target.value);
-                    setRoleError("");
+                    resetPermissionDraft();
                   }}
                 >
                   {!assignmentRoles.length && (
@@ -2148,34 +2234,62 @@ export function UserManagementContent() {
                   ))}
                 </select>
               </label>
-              <div
-                id="role-permissions"
-                className="grid gap-2 text-sm"
-                aria-live="polite"
-              >
-                {loadingAssignmentRoles ? (
-                  <p className="m-0">Carregando permissões…</p>
-                ) : (
-                  pickedRole &&
-                  permissionGroups.map(({ label, permissions }) => {
-                    const labels = permissions
-                      .filter(([key]) => pickedRole.permissions.includes(key))
-                      .map(([, title]) => title);
-                    return (
-                      <p className="m-0" key={label}>
-                        <strong>{label}</strong>
-                        <br />
-                        {labels.length
-                          ? labels.join(", ")
-                          : "Nenhuma permissão neste grupo"}
-                      </p>
-                    );
-                  })
-                )}
-              </div>
+              {editablePermissions ? (
+                <div id="role-permissions" className="grid gap-4">
+                  <WorkspacePermissionFields
+                    value={pendingPermissions}
+                    disabled={savingRole}
+                    onToggle={(permission) => {
+                      setPermissionDraft((current) =>
+                        toggleWorkspacePermission(
+                          current ?? pickedRole?.permissions ?? [],
+                          permission,
+                        ),
+                      );
+                      setPermissionNotice("");
+                      setRoleError("");
+                    }}
+                  />
+                  <p className="m-0 text-sm">
+                    As alterações valem para todas as pessoas com este cargo no
+                    workspace.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  id="role-permissions"
+                  className="grid gap-2 text-sm"
+                  aria-live="polite"
+                >
+                  {loadingAssignmentRoles ? (
+                    <p className="m-0">Carregando permissões…</p>
+                  ) : (
+                    pickedRole &&
+                    permissionGroups.map(({ label, permissions }) => {
+                      const labels = permissions
+                        .filter(([key]) => pickedRole.permissions.includes(key))
+                        .map(([, title]) => title);
+                      return (
+                        <p className="m-0" key={label}>
+                          <strong>{label}</strong>
+                          <br />
+                          {labels.length
+                            ? labels.join(", ")
+                            : "Nenhuma permissão neste grupo"}
+                        </p>
+                      );
+                    })
+                  )}
+                </div>
+              )}
               {roleError && (
                 <p className="m-0 text-sm" role="alert">
                   {roleError}
+                </p>
+              )}
+              {permissionNotice && (
+                <p className="m-0 text-sm" role="status">
+                  {permissionNotice}
                 </p>
               )}
               <div className="flex justify-end gap-2">
@@ -2191,11 +2305,15 @@ export function UserManagementContent() {
                   disabled={
                     savingRole ||
                     !roleMembership ||
-                    draftRole === currentRoleKey ||
+                    (!permissionsChanged && draftRole === currentRoleKey) ||
                     !pickedRole
                   }
                 >
-                  {savingRole ? "Salvando…" : "Salvar cargo"}
+                  {savingRole
+                    ? "Salvando…"
+                    : permissionsChanged
+                      ? "Salvar permissões"
+                      : "Atribuir cargo"}
                 </button>
               </div>
             </form>

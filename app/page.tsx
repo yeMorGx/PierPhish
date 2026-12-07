@@ -69,7 +69,7 @@ type RawParticipant = {
   status: string | null;
 };
 
-type AdminCompaniesResponse = {
+type WorkspaceCompaniesResponse = {
   companies?: Array<{
     id: string;
     workspaceId: string;
@@ -159,7 +159,7 @@ function HomeContent() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [companies, setCompanies] = useState<
-    AdminCompaniesResponse["companies"]
+    WorkspaceCompaniesResponse["companies"]
   >(
     isSupabaseConfigured
       ? []
@@ -490,8 +490,13 @@ function HomeContent() {
   }, [activeWorkspaceId, ready, user?.id]);
 
   useEffect(() => {
-    if (!ready || !isSupabaseConfigured) return;
-    void loadCompanies();
+    if (!ready || !user || !isSupabaseConfigured) return;
+    const controller = new AbortController();
+    setCompanies([]);
+    void loadCompanies(activeWorkspaceId, controller.signal).catch(() => {
+      if (!controller.signal.aborted) setCompanies([]);
+    });
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWorkspaceId, ready, user?.id]);
 
@@ -631,24 +636,28 @@ function HomeContent() {
       setSelectedId(nextCampaigns[0].id);
   }
 
-  async function loadCompanies() {
+  async function loadCompanies(workspaceId: string, signal: AbortSignal) {
     if (!supabase) return;
     const { data: sessionData } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
-    if (!accessToken) return;
+    if (!accessToken || signal.aborted) return;
 
-    const response = await fetch("/api/admin/companies", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await fetch(
+      `/api/workspaces/companies?workspaceId=${encodeURIComponent(workspaceId)}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal,
+      },
+    );
     if (!response.ok) return;
     const body = (await response
       .json()
-      .catch(() => ({}))) as AdminCompaniesResponse;
+      .catch(() => ({}))) as WorkspaceCompaniesResponse;
+    if (signal.aborted || readActiveWorkspaceId() !== workspaceId) return;
     setCompanies(
       (body.companies ?? []).filter(
         (company) =>
-          company.workspaceId === activeWorkspaceId &&
-          company.status === "active",
+          company.workspaceId === workspaceId && company.status === "active",
       ),
     );
   }

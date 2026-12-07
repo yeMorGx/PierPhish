@@ -2,7 +2,7 @@ export const permissionGroups = [
   {
     label: "O que pode ver",
     permissions: [
-      ["companies.read", "Ver empresas"],
+      ["companies.read", "Ver a página Empresas"],
       ["reports.read", "Ver dados de relatórios"],
       ["audit.read", "Ver auditoria"],
     ],
@@ -62,3 +62,23 @@ export type WorkspaceAccessRole = {
   name: string;
   permissions: WorkspacePermission[];
 };
+
+export function toggleWorkspacePermission(
+  permissions: readonly WorkspacePermission[],
+  permission: WorkspacePermission,
+): WorkspacePermission[] {
+  const next = new Set(permissions);
+  if (next.delete(permission)) {
+    if (permission === "companies.read") {
+      next.delete("companies.write");
+      next.delete("companies.delete");
+    }
+    if (permission === "reports.read") next.delete("reports.export");
+  } else {
+    next.add(permission);
+    if (permission === "companies.write" || permission === "companies.delete")
+      next.add("companies.read");
+    if (permission === "reports.export") next.add("reports.read");
+  }
+  return [...next];
+}

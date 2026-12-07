@@ -39,3 +39,14 @@ As permissões se aplicam ao workspace selecionado. Proprietário mantém o aces
 ## Aplicação no Supabase
 
 Em 7 de dezembro de 2026, o Supabase PierPhish de produção aplicou e registrou a migração `20261207155338_add_workspace_roles`. Foram conferidos a chave estrangeira, o RLS, os grants e a resolução de acesso de membro ativo e não membro sob o papel autenticado. Os vínculos existentes foram preservados. A aplicação da migração foi confirmada no banco. O fluxo de administração no site publicado ainda não passou por validação com conta real.
+
+## Empresas na Visão geral e edição de permissões no diálogo
+
+O filtro de empresas da Visão geral usa uma consulta de leitura restrita ao workspace. A página Empresas mantém sua permissão específica. O diálogo Editar cargo usa as mesmas caixas de seleção da aba Cargos e informa que salvar as permissões afeta todas as pessoas com o cargo selecionado. Atribuir o cargo à pessoa continua sendo uma ação separada.
+
+A correção mantém o visual do PierSec, com superfícies neutras, bordas finas, controles nativos com estilo e foco visível. O texto secundário do painel usa os mesmos tokens já medidos, com contraste de 5,45:1 no tema claro e 7,00:1 no escuro padrão. Os dados de demonstração usados nas capturas são fictícios.
+
+- [Diálogo em desktop, 1440 px](.design/screens/editar-permissoes-modal-1440.png)
+- [Diálogo no celular, 390 px](.design/screens/editar-permissoes-modal-390.png)
+
+Foram conferidos os controles do diálogo no Chrome local, incluindo a ativação de **Salvar permissões** ao alterar uma opção. A nova consulta da Visão geral ainda precisa ser conferida no site publicado com uma conta de membro.

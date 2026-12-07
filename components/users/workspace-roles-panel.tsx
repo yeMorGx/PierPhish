@@ -6,6 +6,7 @@ import {
   builtinRoleKeys,
   builtinRoleNames,
   permissionGroups,
+  toggleWorkspacePermission,
   type WorkspaceAccessRole,
   type WorkspacePermission,
 } from "@/lib/workspace-permissions";
@@ -30,6 +31,46 @@ export function readDemoRoles(workspaceId: string): WorkspaceAccessRole[] {
   } catch {
     return defaultWorkspaceRoles;
   }
+}
+
+export function WorkspacePermissionFields({
+  value,
+  onToggle,
+  disabled = false,
+}: {
+  value: readonly WorkspacePermission[];
+  onToggle: (permission: WorkspacePermission) => void;
+  disabled?: boolean;
+}) {
+  return permissionGroups.map(({ label, permissions }) => (
+    <fieldset
+      className="users-roles-permissions"
+      key={label}
+      disabled={disabled}
+    >
+      <legend>{label}</legend>
+      {permissions.map(([permission, title]) => (
+        <label key={permission}>
+          <input
+            type="checkbox"
+            checked={value.includes(permission)}
+            onChange={() => onToggle(permission)}
+          />
+          {title}
+        </label>
+      ))}
+    </fieldset>
+  ));
+}
+
+export function writeDemoRoles(
+  workspaceId: string,
+  roles: WorkspaceAccessRole[],
+) {
+  window.localStorage.setItem(
+    `piersec-roles:${workspaceId}`,
+    JSON.stringify(roles),
+  );
 }
 
 type Props = {
@@ -109,21 +150,10 @@ export function WorkspaceRolesPanel({
 
   function toggle(permission: WorkspacePermission) {
     if (!draft) return;
-    const next = new Set(draft.permissions);
-    if (next.has(permission)) {
-      next.delete(permission);
-      if (permission === "companies.read") {
-        next.delete("companies.write");
-        next.delete("companies.delete");
-      }
-      if (permission === "reports.read") next.delete("reports.export");
-    } else {
-      next.add(permission);
-      if (permission === "companies.write" || permission === "companies.delete")
-        next.add("companies.read");
-      if (permission === "reports.export") next.add("reports.read");
-    }
-    setDraft({ ...draft, permissions: [...next] });
+    setDraft({
+      ...draft,
+      permissions: toggleWorkspacePermission(draft.permissions, permission),
+    });
     setNotice("");
   }
 
@@ -183,11 +213,7 @@ export function WorkspaceRolesPanel({
       const next = current
         ? roles.map((role) => (role.key === saved.key ? saved : role))
         : [...roles, saved];
-      if (localMode)
-        window.localStorage.setItem(
-          `piersec-roles:${workspaceId}`,
-          JSON.stringify(next),
-        );
+      if (localMode) writeDemoRoles(workspaceId, next);
       setRoles(next);
       setDraft(saved);
       setNotice("Cargo salvo.");
@@ -284,25 +310,11 @@ export function WorkspaceRolesPanel({
               />
             </label>
           )}
-          {permissionGroups.map(({ label, permissions }) => (
-            <fieldset
-              className="users-roles-permissions"
-              key={label}
-              disabled={draftLocked || saving}
-            >
-              <legend>{label}</legend>
-              {permissions.map(([permission, title]) => (
-                <label key={permission}>
-                  <input
-                    type="checkbox"
-                    checked={draft.permissions.includes(permission)}
-                    onChange={() => toggle(permission)}
-                  />
-                  {title}
-                </label>
-              ))}
-            </fieldset>
-          ))}
+          <WorkspacePermissionFields
+            value={draft.permissions}
+            onToggle={toggle}
+            disabled={draftLocked || saving}
+          />
           {draftLocked ? (
             <p className="text-sm text-[var(--text-muted)]">
               O Proprietário mantém o acesso necessário para administrar o

@@ -1,5 +1,12 @@
 # Change log e passagem de contexto
 
+### Empresas na Visão geral e permissões no diálogo — 2026-12-07
+
+- O filtro Empresas da Visão geral agora consulta as empresas ativas do workspace por uma rota de leitura para membros ativos. A resposta inclui apenas dados do filtro, sem credenciais. Trocar de workspace cancela a consulta anterior.
+- O diálogo Editar cargo reutiliza as caixas de seleção da aba Cargos. Proprietários podem editar as permissões do cargo ali mesmo; o diálogo separa salvar as permissões compartilhadas de atribuir o cargo à pessoa.
+- Uma consulta somente de leitura confirmou nove empresas ativas no workspace Piersec. Não foram alterados cargos, empresas ou políticas no banco para esta correção.
+- Validações: TypeScript, Prettier, `git diff --check` e revisão do diálogo em 1440 e 390 px no modo demonstração. A nova rota ainda precisa de conferência no site publicado com conta de membro.
+
 ### Proprietário do workspace Piersec — 2026-12-07
 
 - A pedido do usuário, o vínculo da sua conta no workspace Piersec foi promovido de Administrador a Proprietário no Supabase de produção. O workspace não tinha proprietário ativo. A mudança foi registrada na auditoria na mesma operação.

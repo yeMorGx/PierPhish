@@ -17159,12 +17159,12 @@ html[data-theme="dark"] .users-actions-menu {
 .users-role-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1201;
   background: var(--dialog-backdrop);
 }
 .users-role-dialog {
   position: fixed;
-  z-index: 101;
+  z-index: 1202;
   top: 50%;
   left: 50%;
   width: min(400px, calc(100% - 32px));
