@@ -29,9 +29,13 @@ As permissões se aplicam ao workspace selecionado. Proprietário mantém o aces
 
 - Chrome local com dados de demonstração, em 1440 e 390 px. Após a primeira revisão, o seletor substituiu a lista no celular. As imagens registram o tema claro.
 - A área nova usa os tokens existentes, ação principal em cor sólida e foco visível por fundo ou sublinhado. O contraste dos tokens de texto secundário permanece 5,45:1 no tema claro e 7,00:1 no escuro padrão. Sem dados reais nas capturas.
-- TypeScript, formatação, análise sintática da migração e `git diff --check` aprovados. Não houve aplicação da migração em banco, validação com contas reais ou confirmação de deploy.
+- Na etapa de implementação, TypeScript, formatação, análise sintática da migração e `git diff --check` passaram. A aplicação no banco foi verificada separadamente, conforme registro abaixo.
 
 ## Capturas de cargos
 
 - [Desktop, 1440 px](.design/screens/permissoes-cargos-1440.png)
 - [Mobile, 390 px](.design/screens/permissoes-cargos-390.png)
+
+## Aplicação no Supabase
+
+Em 7 de dezembro de 2026, o Supabase PierPhish de produção aplicou e registrou a migração `20261207155338_add_workspace_roles`. Foram conferidos a chave estrangeira, o RLS, os grants e a resolução de acesso de membro ativo e não membro sob o papel autenticado. Os vínculos existentes foram preservados. A aplicação da migração foi confirmada no banco. O fluxo de administração no site publicado ainda não passou por validação com conta real.

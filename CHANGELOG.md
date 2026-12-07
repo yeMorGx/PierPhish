@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Migração de cargos aplicada em produção — 2026-12-07
+
+- A pedido do usuário, executada apenas a migração de cargos no projeto Supabase PierPhish. O Supabase registrou `20261207155338_add_workspace_roles`; o arquivo foi renomeado de `20261207150000_add_workspace_roles.sql` para espelhar o histórico remoto, com o mesmo SQL.
+- Confirmados RLS ativo, chave estrangeira por workspace, acesso direto à tabela reservado ao serviço e resolução de permissões restrita ao próprio usuário na chamada autenticada. Os sete vínculos existentes foram preservados. Uma consulta sob o papel autenticado confirmou a leitura para um membro ativo e a negativa para quem está fora do workspace.
+- Os avisos do Supabase sobre tabela sem política de acesso comum e função autenticada com `SECURITY DEFINER` correspondem ao desenho verificado: tabela restrita ao serviço e função pública autenticada presa a `auth.uid()`. Não foram executadas outras migrações, criados cargos reais ou alteradas configurações de infraestrutura. Próximo passo: conferir o fluxo no aplicativo publicado.
+
 ### Cargos configuráveis por workspace — 2026-12-07
 
 - A aba Usuários → Cargos permite editar as permissões de Administrador, Analista e Visualizador e criar cargos personalizados. Proprietário é protegido. A edição pelo diretório permite escolher um cargo e conferir o que ele pode ver e fazer.
