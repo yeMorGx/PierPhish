@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Proprietário do workspace Piersec — 2026-12-07
+
+- A pedido do usuário, o vínculo da sua conta no workspace Piersec foi promovido de Administrador a Proprietário no Supabase de produção. O workspace não tinha proprietário ativo. A mudança foi registrada na auditoria na mesma operação.
+- Consulta posterior confirmou o vínculo ativo, um proprietário no workspace, permissão de atribuir cargos e ausência de administração global para a conta. A interface autenticada ainda precisa ser conferida após recarregar a página.
+
 ### Migração de cargos aplicada em produção — 2026-12-07
 
 - A pedido do usuário, executada apenas a migração de cargos no projeto Supabase PierPhish. O Supabase registrou `20261207155338_add_workspace_roles`; o arquivo foi renomeado de `20261207150000_add_workspace_roles.sql` para espelhar o histórico remoto, com o mesmo SQL.
