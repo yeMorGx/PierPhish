@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Guia para enviar campanha do zero — 2026-12-07
+
+- Criado `.design/passo-a-passo-enviar-campanha.md` com as etapas atuais de conteúdo, público, agenda, revisão e acompanhamento, incluindo requisitos, bloqueios de formulário e resolução de problemas.
+- O guia descreve o envio em contexto autorizado, mantém a confirmação explícita e diferencia criação da campanha de aceitação das mensagens pelo servidor.
+- Validação por conferência com o fluxo implementado em `campaign-workspace-content.tsx`. Sem mudanças no código da aplicação, banco ou serviço de envio.
+
 ### Refinamento visual do protótipo de Campanhas — 2026-12-07
 
 - O protótipo volta a usar a estrutura visual do PierPhish, com barra de ícones, cabeçalho e as nove áreas organizadas em Acompanhar, Preparar e Configurar.
