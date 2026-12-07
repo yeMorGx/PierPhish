@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Textos essenciais no fluxo de campanhas — 2026-12-07
+
+- Removidas explicações repetidas nas etapas e nos formulários de recursos. Mantidas instruções junto aos campos de rastreamento, público, prévia e confirmação.
+- O perfil de envio agora orienta contas pessoais Gmail a usar `smtp.gmail.com:587`, endereço completo e senha de app. Nenhuma senha foi incluída na interface, documentação ou histórico.
+- Prettier, TypeScript (`tsc --noEmit --incremental false`) e `git diff --check` concluídos sem erro. Sem envio de campanha ou alteração de infraestrutura.
+
 ### Guia de criação dos recursos de campanha — 2026-12-07
 
 - Ampliado o passo a passo com criação de grupos via formulário ou CSV, modelos com link rastreável, páginas estáticas sem captura de credenciais e perfis de envio com cuidados de SMTP.

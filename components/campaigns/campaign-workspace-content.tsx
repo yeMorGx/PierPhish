@@ -1379,7 +1379,7 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                   Revise antes de confirmar
                 </h3>
                 <p className="mt-1 mb-0 text-[11px] text-[#856c30]">
-                  A prévia expira {dateFormat(preview.expiresAt)}.
+                  Prévia válida até {dateFormat(preview.expiresAt)}.
                 </p>
                 <p className="mt-3 mb-0 text-[14px] font-semibold text-[var(--ink)]">
                   {preview.campaignName}
