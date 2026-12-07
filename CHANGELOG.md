@@ -1,5 +1,11 @@
 # Change log e passagem de contexto
 
+### Clareza do domínio e da página de destino — 2026-12-07
+
+- O formulário agora diferencia o domínio público usado no link da página HTML exibida pelo serviço após o clique. A orientação informa que o domínio precisa estar previamente configurado para chegar ao serviço e direciona ao administrador quando o usuário não sabe qual domínio usar.
+- A prévia renomeia os campos para identificar o domínio do link e a página exibida após o clique. O guia recebeu a mesma explicação.
+- Prettier, TypeScript e `git diff --check` conferidos. Sem mudança na configuração de domínio ou no serviço conectado.
+
 ### Ordenação da tabela de campanhas — 2026-12-07
 
 - A lista ordena campanhas pela data de início, da mais recente para a mais antiga, antes de aplicar a paginação. Campanhas sem data válida ficam ao final.

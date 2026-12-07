@@ -1147,8 +1147,8 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                         })}
                       </select>
                       <span className="text-[9px] font-normal">
-                        A página estática que abre após o clique. Ela é
-                        diferente do modelo de e-mail, que é a mensagem enviada.
+                        Este HTML é exibido após o clique. O serviço conectado
+                        hospeda a página.
                       </span>
                       <Link
                         href="/campanhas/paginas/nova"
@@ -1189,7 +1189,7 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                       </Link>
                     </label>
                     <label className="grid gap-1.5 text-[10px] font-bold text-[var(--text-muted)] md:col-span-2">
-                      ENDEREÇO PÚBLICO DE RASTREAMENTO · HTTPS
+                      DOMÍNIO PÚBLICO DOS LINKS · HTTPS
                       <input
                         className="h-10 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[12px] font-normal text-[var(--ink)] outline-none focus:border-[var(--accent)]"
                         type="url"
@@ -1198,13 +1198,15 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                         onChange={(event) =>
                           setDestinationUrl(event.target.value)
                         }
-                        placeholder="https://treinamento.sua-empresa.example"
+                        placeholder="https://dominio-publico-configurado.com"
                       />
-                      <span className="text-[9px] leading-relaxed font-normal">
-                        Este domínio precisa receber publicamente os links e
-                        encaminhá-los ao serviço de campanhas para registrar os
-                        cliques. Não use o endereço administrativo nem a porta
-                        3333. A página aberta é selecionada acima.
+                      <span className="text-[11px] leading-relaxed font-normal">
+                        A pessoa clica neste domínio. Ele precisa estar
+                        configurado para chegar ao serviço conectado, que
+                        registra o clique e exibe a página escolhida acima. Se
+                        não souber qual domínio usar, peça ao administrador do
+                        ambiente. O endereço do site, sozinho, não configura
+                        esse caminho.
                       </span>
                     </label>
                   </div>
@@ -1414,12 +1416,11 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                     <strong>Modelo:</strong> {preview.template}
                   </p>
                   <p className="m-0 break-all">
-                    <strong>Endereço de rastreamento:</strong>{" "}
-                    {preview.trackingUrl}
+                    <strong>Domínio do link:</strong> {preview.trackingUrl}
                   </p>
                   <p className="m-0">
-                    <strong>Página:</strong> {preview.page} · sem captura de
-                    credenciais
+                    <strong>Página exibida após o clique:</strong>{" "}
+                    {preview.page} · sem captura de credenciais
                   </p>
                   <p className="m-0">
                     <strong>Perfil de envio:</strong> {preview.sendingProfile}

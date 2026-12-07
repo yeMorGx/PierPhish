@@ -94,7 +94,7 @@ Na etapa **Conteúdo**, preencha e selecione:
 2. **Modelo de e-mail** — selecione a mensagem. O PierSec verifica se há um link rastreável para associar cliques aos destinatários.
 3. **Página de destino** — escolha a página que abre depois do clique. Páginas configuradas para capturar credenciais ficam bloqueadas.
 4. **Perfil de envio** — selecione o perfil que será usado. As credenciais permanecem no ambiente conectado.
-5. **Endereço público de rastreamento** — informe o endereço HTTPS que encaminha os links ao serviço conectado. Não use o endereço administrativo nem a porta 3333.
+5. **Domínio público dos links** — informe o domínio HTTPS já configurado para chegar ao serviço conectado. A pessoa abre o link nesse domínio; o serviço registra o clique e exibe o HTML da página selecionada. O endereço do site, sozinho, não configura esse encaminhamento. Se não souber o domínio, peça ao administrador do ambiente.
 
 Quando o formulário liberar o botão, clique em **Continuar para público**. Se o botão permanecer desativado, confira os campos acima e o estado da conexão.
 
