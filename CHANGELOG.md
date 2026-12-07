@@ -1,5 +1,10 @@
 # Change log e passagem de contexto
 
+### Fluxo visual do clique na campanha — 2026-12-07
+
+- A instrução extensa do endereço de rastreamento foi substituída por uma linha curta e um fluxo visual que mostra domínio, serviço conectado e página exibida.
+- Prettier, TypeScript e `git diff --check` conferidos. Sem alteração na infraestrutura nem no fluxo de envio.
+
 ### Clareza do domínio e da página de destino — 2026-12-07
 
 - O formulário agora diferencia o domínio público usado no link da página HTML exibida pelo serviço após o clique. A orientação informa que o domínio precisa estar previamente configurado para chegar ao serviço e direciona ao administrador quando o usuário não sabe qual domínio usar.

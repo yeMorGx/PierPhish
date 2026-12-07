@@ -1201,13 +1201,43 @@ export function CampaignWorkspaceContent({ view }: { view: CampaignPageView }) {
                         placeholder="https://dominio-publico-configurado.com"
                       />
                       <span className="text-[11px] leading-relaxed font-normal">
-                        A pessoa clica neste domínio. Ele precisa estar
-                        configurado para chegar ao serviço conectado, que
-                        registra o clique e exibe a página escolhida acima. Se
-                        não souber qual domínio usar, peça ao administrador do
-                        ambiente. O endereço do site, sozinho, não configura
-                        esse caminho.
+                        Use um domínio já configurado para este serviço.
                       </span>
+                      <ol className="m-0 grid list-none grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--surface-soft)] p-3 text-center text-[11px] font-medium text-[var(--ink)]">
+                        <li className="min-w-0">
+                          <span className="block text-[var(--text-muted)]">
+                            1 · Domínio
+                          </span>
+                          <span className="block truncate">
+                            {destinationUrl || "Link do e-mail"}
+                          </span>
+                        </li>
+                        <Icon
+                          name="arrow"
+                          size={16}
+                          className="text-[var(--text-muted)]"
+                        />
+                        <li>
+                          <span className="block text-[var(--text-muted)]">
+                            2 · Clique registrado
+                          </span>
+                          <span className="block">Serviço conectado</span>
+                        </li>
+                        <Icon
+                          name="arrow"
+                          size={16}
+                          className="text-[var(--text-muted)]"
+                        />
+                        <li className="min-w-0">
+                          <span className="block text-[var(--text-muted)]">
+                            3 · Página exibida
+                          </span>
+                          <span className="block truncate">
+                            {pages.find((page) => String(page.id) === pageId)
+                              ?.name || "Página selecionada"}
+                          </span>
+                        </li>
+                      </ol>
                     </label>
                   </div>
                   <div className="mt-5 flex justify-end">
