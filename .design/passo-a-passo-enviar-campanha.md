@@ -2,6 +2,69 @@
 
 Este guia acompanha as telas atuais de Campanhas. Use-o somente em um ambiente de treinamento autorizado e com um público aprovado para o exercício.
 
+## Preparar os recursos da campanha
+
+Você pode preparar os itens antes de criar a campanha, pelas áreas do grupo **Preparar** no menu de Campanhas. O formulário envia o cadastro pela conexão privada e registra responsável, horário e resultado no histórico.
+
+### Criar um grupo de destinatários
+
+1. Abra **Campanhas → Grupos**.
+2. Clique em **Novo grupo**.
+3. Dê um nome que identifique o público autorizado.
+4. Adicione as pessoas uma a uma ou clique em **Importar CSV**.
+5. Para importar, use um arquivo com cabeçalho `email,nome,sobrenome,cargo`. O sistema também aceita ponto e vírgula como separador.
+6. Confira os endereços e a contagem exibida. O formulário aceita até 500 pessoas por grupo.
+7. Clique em **Criar grupo** e aguarde a confirmação do ambiente.
+
+O CSV e os campos do grupo não devem conter senhas. Inclua somente pessoas autorizadas para o treinamento. Os endereços são enviados pela conexão privada em uma fila temporária protegida e removidos dessa fila após o processamento.
+
+### Criar um modelo de e-mail
+
+1. Abra **Campanhas → Modelos de e-mail**.
+2. Clique em **Novo modelo**.
+3. Informe um nome para reconhecer o modelo depois.
+4. Preencha o **Assunto**.
+5. Escreva o **Conteúdo HTML**. A prévia ao lado usa um ambiente isolado.
+6. Se quiser, preencha também a versão em **Texto simples**.
+7. Inclua um link com `href="{{.URL}}"`. Esse endereço permite associar os cliques à campanha.
+8. Para inserir o link pelo formulário, use **Inserir link rastreável**. O status abaixo do editor informa se o link foi encontrado.
+9. Confira a prévia e clique em **Criar modelo**.
+
+O modelo é a mensagem recebida. A página que abre depois do clique é cadastrada separadamente. Você também pode usar `{{.FirstName}}`, `{{.LastName}}`, `{{.Email}}` e `{{.URL}}` no conteúdo.
+
+### Criar uma página de destino
+
+1. Abra **Campanhas → Páginas de destino**.
+2. Clique em **Nova página**.
+3. Informe um nome para identificar a página.
+4. Cole ou escreva o **Conteúdo HTML**.
+5. Confira a prévia isolada.
+6. Clique em **Criar página**.
+
+As páginas de destino são estáticas. Formulários, campos de entrada, scripts e captura de credenciais são bloqueados. Para visualizar estilos na prévia, inclua o CSS em um bloco `<style>`. A página publicada aceita folhas CSS externas por HTTPS, mas elas não são carregadas na prévia local.
+
+### Criar um perfil de envio
+
+1. Abra **Campanhas → Perfis de envio**.
+2. Clique em **Novo perfil**.
+3. Informe um nome para identificar o perfil.
+4. Preencha **Servidor SMTP · host:porta**, como `smtp.empresa.com:587`.
+5. Preencha **Remetente** com o nome e endereço autorizados para o treinamento.
+6. Se o servidor exigir autenticação, informe o **Usuário SMTP** e a **Senha SMTP**. Se preencher um, preencha o outro. Ambos podem ficar vazios quando o servidor não exige autenticação.
+7. Clique em **Criar perfil** e aguarde a confirmação do ambiente.
+
+Use dados SMTP fornecidos pelo administrador do ambiente. A senha é cifrada para a conexão privada e não aparece no histórico. O PierSec mantém a validação do certificado ativa. Confira com o administrador se o perfil pode enviar antes de selecionar uma campanha.
+
+### Verificar a conexão
+
+Se os cadastros não carregarem ou o botão de criação continuar desativado:
+
+1. Abra **Campanhas → Conexão**.
+2. Confira se existe um ambiente conectado e disponível.
+3. Se o site pedir atualização do conector, solicite essa ação ao administrador.
+4. Volte ao cadastro e tente novamente depois da confirmação da conexão.
+
+O botão de criar pode continuar desativado enquanto a conexão está indisponível, o perfil não tem os campos obrigatórios ou o modelo ainda não tem link rastreável.
 ## Antes de começar
 
 Tenha à mão:

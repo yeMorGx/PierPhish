@@ -1,5 +1,9 @@
 # Change log e passagem de contexto
 
+### Guia de criação dos recursos de campanha — 2026-12-07
+
+- Ampliado o passo a passo com criação de grupos via formulário ou CSV, modelos com link rastreável, páginas estáticas sem captura de credenciais e perfis de envio com cuidados de SMTP.
+- Campos, limites, bloqueios, prévias e mensagens conferidos em `campaign-asset-create-content.tsx` e `campaign-workspace-content.tsx`. Sem alterações no aplicativo ou envio de campanha.
 ### Guia para enviar campanha do zero — 2026-12-07
 
 - Criado `.design/passo-a-passo-enviar-campanha.md` com as etapas atuais de conteúdo, público, agenda, revisão e acompanhamento, incluindo requisitos, bloqueios de formulário e resolução de problemas.
